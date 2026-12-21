@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="hero" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E2F26"/>
+      <stop offset="55%" stop-color="#123D32"/>
+      <stop offset="100%" stop-color="#208568"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6C867"/>
+      <stop offset="100%" stop-color="#E9A83A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#hero)"/>
+  <circle cx="160" cy="120" r="240" fill="rgba(233,168,58,0.08)"/>
+  <circle cx="1060" cy="540" r="280" fill="rgba(255,255,255,0.05)"/>
+  <rect x="44" y="44" width="1112" height="542" rx="34" fill="none" stroke="rgba(233,168,58,0.35)" stroke-width="3"/>
+
+  <!-- Emblem -->
+  <g transform="translate(880, 170) scale(0.45)">
+    <rect width="512" height="512" rx="112" fill="rgba(255,255,255,0.1)" stroke="#E9A83A" stroke-width="10"/>
+    <path d="M108 232 C126 142, 386 142, 404 232 C356 218, 156 218, 108 232 Z" fill="url(#gold)"/>
+    <path d="M256 340 L256 226 M256 286 L186 224 M256 286 L326 224 M256 266 L218 222 M256 266 L294 222" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <path d="M236 392 C242 356, 246 332, 246 300 L266 300 C266 332, 270 356, 276 392 Z" fill="#FFFFFF"/>
+    <path d="M138 398 Q256 368 374 398" stroke="#E9A83A" stroke-width="14" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Arabic & English Brand Copy -->
+  <text x="820" y="210" text-anchor="end" font-family="Tajawal, Arial, sans-serif" font-size="74" font-weight="900" fill="#FFFFFF">سوق سقطرى</text>
+  <text x="820" y="275" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="800" fill="#E9A83A">SOCOTRA MARKET • YEMEN</text>
+  <text x="820" y="345" text-anchor="end" font-family="Tajawal, Arial, sans-serif" font-size="30" font-weight="700" fill="rgba(255,255,255,0.9)">سوق المستعمل • الأراضي • العقارات • المتاجر الموثقة</text>
+  <text x="820" y="405" text-anchor="end" font-family="Tajawal, Arial, sans-serif" font-size="25" font-weight="500" fill="rgba(255,255,255,0.78)">خريطة القمر الصناعي المباشر • فواتير رسمية معتمدة PDF • تواصل فوري</text>
+
+  <rect x="460" y="465" width="360" height="58" rx="29" fill="url(#gold)"/>
+  <text x="640" y="503" text-anchor="middle" font-family="Tajawal, Arial, sans-serif" font-size="26" font-weight="900" fill="#123D32">منصة جزيرة سقطرى الأولى</text>
+</svg>

@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build
+dist/
+dist-ssr/
+*.local
+
+# Environment & Private Keys
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+Resend.txt
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Logs & Editor
+npm-debug.log*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

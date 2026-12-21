@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /store-dashboard
+Disallow: /messages
+Disallow: /listings/new
+Disallow: /stores/new
+
+Sitemap: https://socotra-markting.com/sitemap.xml

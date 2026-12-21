@@ -1,0 +1,54 @@
+# Codemagic Cloud Build Configuration for Socotra Market (Android + iOS)
+# Connect your GitHub repository at https://codemagic.io to build signed
+# Google Play (.aab) and Apple App Store (.ipa) packages in the cloud (no Mac required!).
+
+workflows:
+  android-release:
+    name: Socotra Market Android (Google Play .aab)
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      node: 20
+      java: 21
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build web assets & sync Capacitor Android
+        script: |
+          npm run build
+          npx cap sync android
+      - name: Build Android App Bundle (.aab) & APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/apk/release/*.apk
+
+  ios-release:
+    name: Socotra Market iOS (Apple App Store .ipa)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build web assets & sync Capacitor iOS
+        script: |
+          npm run build
+          npx cap sync ios
+      - name: Install CocoaPods
+        script: |
+          cd ios/App
+          pod install
+      - name: Build iOS IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace ios/App/App.xcworkspace \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa

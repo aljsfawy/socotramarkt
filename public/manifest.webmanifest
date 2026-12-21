@@ -1,0 +1,88 @@
+{
+  "name": "سوق سقطرى – Socotra Market",
+  "short_name": "سوق سقطرى",
+  "description": "المنصة الإلكترونية المحلية الأولى في جزيرة سقطرى – اليمن لسوق المستعمل، الأراضي، العقارات، المتاجر الموثقة، وخريطة القمر الصناعي المباشر.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#06120E",
+  "theme_color": "#123D32",
+  "categories": [
+    "shopping",
+    "business",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "../icons/icon-48.webp",
+      "type": "image/png",
+      "sizes": "48x48",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-72.webp",
+      "type": "image/png",
+      "sizes": "72x72",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-96.webp",
+      "type": "image/png",
+      "sizes": "96x96",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-128.webp",
+      "type": "image/png",
+      "sizes": "128x128",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-192.webp",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-256.webp",
+      "type": "image/png",
+      "sizes": "256x256",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icons/icon-512.webp",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "خريطة سقطرى المباشرة",
+      "short_name": "الخريطة",
+      "url": "/map",
+      "description": "استكشف جزيرة سقطرى بالتصوير الفضائي المباشر"
+    },
+    {
+      "name": "الأراضي والعقارات",
+      "short_name": "الأراضي",
+      "url": "/section/lands",
+      "description": "تصفح الأراضي السكنية والتجارية والزراعية"
+    },
+    {
+      "name": "المتاجر والمكاتب",
+      "short_name": "المتاجر",
+      "url": "/stores",
+      "description": "تصفح المتاجر والمكاتب العقارية الموثقة"
+    },
+    {
+      "name": "أضف إعلانك",
+      "short_name": "إضافة إعلان",
+      "url": "/listings/new",
+      "description": "انشر إعلانك في سوق سقطرى"
+    }
+  ]
+}

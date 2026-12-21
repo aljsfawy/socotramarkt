@@ -1,0 +1,41 @@
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { SplashScreen } from '@capacitor/splash-screen';
+
+/**
+ * Initializes native Android & iOS integrations when running inside the
+ * compiled mobile apps (safe no-op in regular desktop/mobile browsers).
+ */
+export async function initNativeMobileApp(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+
+  try {
+    await StatusBar.setStyle({ style: Style.Dark });
+    if (Capacitor.getPlatform() === 'android') {
+      await StatusBar.setBackgroundColor({ color: '#123D32' });
+    }
+  } catch {
+    // Non-blocking on devices without status bar plugin support
+  }
+
+  // Handle Android hardware back button smoothly inside SPA history
+  try {
+    await CapApp.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack && window.location.pathname !== '/') {
+        window.history.back();
+      } else {
+        CapApp.exitApp();
+      }
+    });
+  } catch {
+    // Ignore if listener registration fails
+  }
+
+  // Hide splash screen cleanly once initial React frame paints
+  try {
+    await SplashScreen.hide();
+  } catch {
+    // Ignore
+  }
+}

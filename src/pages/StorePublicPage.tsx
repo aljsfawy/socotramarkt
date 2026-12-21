@@ -1,0 +1,1299 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  BadgeCheck,
+  Building2,
+  Clock,
+  Heart,
+  ImageOff,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Package,
+  Phone,
+  Search,
+  Share2,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Store as StoreIcon,
+  Truck,
+  Users,
+} from 'lucide-react';
+import {
+  checkIsFollowingStore,
+  fetchStoreBySlug,
+  fetchStoreCategories,
+  fetchStoreListings,
+  fetchStoreProducts,
+  fetchStoreReviews,
+  recordStoreView,
+  sendStoreInquiry,
+  submitStoreReview,
+  toggleFollowStore,
+} from '../services/storesService';
+import { getOrCreateStoreConversation } from '../services/chatService';
+import { trackVisitorEvent } from '../services/analyticsService';
+import { useSeo } from '../hooks/useSeo';
+import type {
+  Listing,
+  Store,
+  StoreCategory,
+  StoreProduct,
+  StoreReview,
+} from '../types/database';
+import {
+  BUSINESS_TYPE_LABELS,
+  PRODUCT_AVAILABILITY_META,
+  STORE_KIND_LABELS,
+  STORE_STATUS_META,
+} from '../lib/constants';
+import {
+  buildWhatsAppLink,
+  cn,
+  formatPrice,
+  formatRelativeTime,
+} from '../lib/utils';
+import { useAuth } from '../contexts/AuthContext';
+import { useCart } from '../contexts/CartContext';
+import { useToast } from '../contexts/ToastContext';
+import { PropertyCard } from '../components/listings/PropertyCard';
+import { SocotraMap } from '../components/listings/SocotraMap';
+import { AnimatedTabs } from '../components/ui/AnimatedTabs';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Modal } from '../components/ui/Modal';
+import { ShareModal, type SharePayload } from '../components/ui/ShareModal';
+import { EmptyState } from '../components/ui/EmptyState';
+import { SkeletonBox } from '../components/ui/Skeleton';
+import { PageTransition } from '../components/motion/MotionPrimitives';
+
+type StorePublicTab = 'products' | 'properties' | 'reviews' | 'about';
+
+export const StorePublicPage: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const { user, profile } = useAuth();
+  const { addToCart, totalCount: cartCount, openDrawer: openCart } = useCart();
+  const toast = useToast();
+
+  const [loading, setLoading] = useState(true);
+  const [store, setStore] = useState<Store | null>(null);
+
+  useSeo({
+    title: store ? `${store.name} – ${store.region?.name_ar || 'سقطرى'}` : 'صفحة المتجر',
+    description: store
+      ? `${store.name} في ${store.region?.name_ar || 'جزيرة سقطرى'} اليمن – ${store.description || 'متجر ومكتب معتمد في سوق سقطرى'}`
+      : 'تصفح المتاجر والمكاتب العقارية المعتمدة في جزيرة سقطرى – اليمن.',
+  });
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [properties, setProperties] = useState<Listing[]>([]);
+  const [reviews, setReviews] = useState<StoreReview[]>([]);
+
+  const [activeTab, setActiveTab] = useState<StorePublicTab>('products');
+  const [productSearch, setProductSearch] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [propertyFilter, setPropertyFilter] = useState<'all' | 'sale' | 'rent'>('all');
+
+  // Follow state
+  const [following, setFollowing] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [togglingFollow, setTogglingFollow] = useState(false);
+
+  // Selected Product Modal
+  const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
+
+  // Inquiry Modal
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const [inquiryProduct, setInquiryProduct] = useState<StoreProduct | null>(null);
+  const [inquiryName, setInquiryName] = useState('');
+  const [inquiryPhone, setInquiryPhone] = useState('');
+  const [inquiryMsg, setInquiryMsg] = useState('');
+  const [sendingInquiry, setSendingInquiry] = useState(false);
+
+  // Review Form
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      setInquiryName(profile.full_name || '');
+      setInquiryPhone(profile.phone || '');
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    if (!slug) return;
+    let active = true;
+    setLoading(true);
+
+    fetchStoreBySlug(slug)
+      .then(async (st) => {
+        if (!active) return;
+        setStore(st);
+        if (!st) return;
+
+        setFollowersCount(st.followers_count ?? 0);
+        setActiveTab(
+          st.store_kind === 'real_estate_office' ? 'properties' : 'products'
+        );
+
+        if (st.status === 'approved') {
+          recordStoreView(st.id).catch(() => {});
+          trackVisitorEvent({
+            eventType: 'store_view',
+            sectionType: 'stores',
+            targetId: st.id,
+            targetLabel: st.name,
+          });
+        }
+
+        const [cats, prods, props, revs, isFol] = await Promise.all([
+          fetchStoreCategories(st.id),
+          fetchStoreProducts(st.id, true),
+          fetchStoreListings(st.id, true),
+          fetchStoreReviews(st.id),
+          user?.id ? checkIsFollowingStore(st.id, user.id) : Promise.resolve(false),
+        ]);
+
+        if (!active) return;
+        setCategories(cats);
+        setProducts(prods);
+        setProperties(props);
+        setReviews(revs);
+        setFollowing(isFol);
+      })
+      .catch(() => {
+        if (active) setStore(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slug, user?.id]);
+
+  const featuredProducts = useMemo(
+    () => products.filter((p) => p.is_featured),
+    [products]
+  );
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (selectedCategoryId && p.category_id !== selectedCategoryId) return false;
+      if (productSearch.trim()) {
+        const q = productSearch.trim().toLowerCase();
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [products, selectedCategoryId, productSearch]);
+
+  const filteredProperties = useMemo(() => {
+    if (propertyFilter === 'all') return properties;
+    return properties.filter((p) => p.listing_type === propertyFilter);
+  }, [properties, propertyFilter]);
+
+  const userAlreadyReviewed = useMemo(
+    () => Boolean(user?.id && reviews.some((r) => r.user_id === user.id)),
+    [reviews, user?.id]
+  );
+
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return 0;
+    const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+    return Number((sum / reviews.length).toFixed(1));
+  }, [reviews]);
+
+  const handleToggleFollow = async () => {
+    if (!store) return;
+    if (!user?.id) {
+      toast.info('سجّل دخولك أولاً لمتابعة المتجر');
+      navigate('/auth', { state: { from: `/store/${store.slug}` } });
+      return;
+    }
+    setTogglingFollow(true);
+    try {
+      const next = await toggleFollowStore(store.id, user.id, following);
+      setFollowing(next);
+      setFollowersCount((c) => Math.max(0, c + (next ? 1 : -1)));
+      toast.success(next ? `أصبحت تتابع ${store.name}` : 'تم إلغاء المتابعة');
+    } catch (err) {
+      toast.error(
+        'تعذر تحديث المتابعة',
+        err instanceof Error ? err.message : undefined
+      );
+    } finally {
+      setTogglingFollow(false);
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!store || !user?.id) return;
+    setSubmittingReview(true);
+    try {
+      const created = await submitStoreReview({
+        storeId: store.id,
+        userId: user.id,
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+      setReviews((prev) => [created, ...prev]);
+      setReviewComment('');
+      toast.success('شكراً لك! تم نشر تقييمك بنجاح');
+    } catch (err) {
+      toast.error(
+        'تعذر إرسال التقييم',
+        err instanceof Error ? err.message : undefined
+      );
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleSendInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!store || !user?.id) return;
+    setSendingInquiry(true);
+    try {
+      await sendStoreInquiry({
+        storeId: store.id,
+        productId: inquiryProduct?.id ?? null,
+        senderId: user.id,
+        senderName: inquiryName.trim() || profile?.full_name || 'عميل',
+        senderPhone: inquiryPhone.trim(),
+        message: inquiryMsg.trim(),
+      });
+      toast.success('تم إرسال استفسارك للمتجر بنجاح');
+      setInquiryMsg('');
+      setInquiryOpen(false);
+      setInquiryProduct(null);
+    } catch (err) {
+      toast.error(
+        'تعذر إرسال الاستفسار',
+        err instanceof Error ? err.message : undefined
+      );
+    } finally {
+      setSendingInquiry(false);
+    }
+  };
+
+  const handleStartLiveStoreChat = async () => {
+    if (!store) return;
+    if (!user?.id) {
+      toast.info('سجّل دخولك أولاً لبدء محادثة مباشرة مع المتجر');
+      navigate('/auth', { state: { from: `/store/${store.slug}` } });
+      return;
+    }
+    setStartingChat(true);
+    try {
+      const conv = await getOrCreateStoreConversation(
+        user.id,
+        store.id,
+        `محادثة مع ${store.name}`
+      );
+      navigate(`/messages?conv=${conv.id}`);
+    } catch (err) {
+      toast.error(
+        'تعذر فتح الدردشة مع المتجر',
+        err instanceof Error ? err.message : undefined
+      );
+    } finally {
+      setStartingChat(false);
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success('تم نسخ رابط المتجر');
+    } catch {
+      toast.info('انسخ رابط الصفحة من المتصفح');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container-market py-8 space-y-5">
+        <SkeletonBox className="h-60 w-full rounded-3xl" />
+        <SkeletonBox className="h-32 w-full" />
+        <SkeletonBox className="h-72 w-full" />
+      </div>
+    );
+  }
+
+  if (!store) {
+    return (
+      <div className="container-market py-16">
+        <EmptyState
+          icon={<StoreIcon className="h-8 w-8" />}
+          title="المتجر غير موجود أو لم يتم اعتماده بعد"
+          description="تظهر المتاجر والمكاتب العقارية للعامة فقط بعد مراجعتها واعتمادها من إدارة سوق سقطرى."
+          action={
+            <Link to="/stores">
+              <Button variant="primary">تصفح المتاجر المعتمدة</Button>
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const isOwner = user?.id === store.owner_id;
+  const whatsappNumber = store.whatsapp || store.phone;
+  const isOffice = store.store_kind === 'real_estate_office';
+
+  return (
+    <PageTransition className="pb-12">
+      {/* Store Cover Banner */}
+      <div className="relative h-56 w-full overflow-hidden bg-gradient-to-l from-[#123D32] via-[#1A5646] to-[#208568] sm:h-72">
+        {store.cover_url && (
+          <img
+            src={store.cover_url}
+            alt={store.name}
+            className="h-full w-full object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+      </div>
+
+      <div className="container-market relative z-10 -mt-16">
+        {/* Status notice for owner/moderator if not approved */}
+        {store.status !== 'approved' && (
+          <div
+            className={cn(
+              'mb-4 rounded-2xl border p-4 text-sm font-bold shadow-sm',
+              STORE_STATUS_META[store.status].colorClass
+            )}
+          >
+            حالة المتجر: {STORE_STATUS_META[store.status].label} – هذه المعاينة
+            مرئية لك وللإدارة فقط ولا تظهر للزوار إلا بعد الموافقة.
+          </div>
+        )}
+
+        {/* Store Header Card */}
+        <div className="surface-card p-6 sm:p-7">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              {/* Floating Logo */}
+              <div className="-mt-16 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-white bg-[#123D32] text-3xl font-black text-white shadow-elevated sm:h-28 sm:w-28">
+                {store.logo_url ? (
+                  <img
+                    src={store.logo_url}
+                    alt={store.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  store.name[0]
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-black text-[#123D32] sm:text-3xl">
+                    {store.name}
+                  </h1>
+                  {store.is_featured && (
+                    <Badge variant="accent" className="gap-1 font-black">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {isOffice ? 'مكتب مميز' : 'متجر مميز'}
+                    </Badge>
+                  )}
+                  {store.is_verified && (
+                    <Badge variant="primary" className="gap-1 text-[#E9A83A]">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      {isOffice ? 'مكتب عقاري موثق' : 'متجر موثق'}
+                    </Badge>
+                  )}
+                  <Badge variant="secondary">
+                    {STORE_KIND_LABELS[store.store_kind]} •{' '}
+                    {BUSINESS_TYPE_LABELS[store.business_type]}
+                  </Badge>
+                </div>
+
+                {store.description && (
+                  <p className="max-w-2xl text-sm leading-relaxed text-[#616E6A]">
+                    {store.description}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold text-[#616E6A]">
+                  <span className="inline-flex items-center gap-1 text-[#123D32]">
+                    <MapPin className="h-4 w-4 text-[#208568]" />
+                    {store.region?.name_ar ?? 'سقطرى'}
+                    {store.address ? ` - ${store.address}` : ''}
+                  </span>
+                  {store.opening_hours && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-4 w-4 text-[#208568]" />
+                      {store.opening_hours}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="h-4 w-4 text-[#208568]" />
+                    <strong className="font-latin text-[#123D32]">
+                      {followersCount}
+                    </strong>{' '}
+                    متابع
+                  </span>
+                  {reviews.length > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <Star className="h-4 w-4 fill-[#E9A83A] text-[#E9A83A]" />
+                      <strong className="font-latin text-[#123D32]">
+                        {avgRating}
+                      </strong>{' '}
+                      ({reviews.length} تقييم)
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2">
+              {!isOwner && (
+                <Button
+                  variant={following ? 'outline' : 'accent'}
+                  loading={togglingFollow}
+                  onClick={handleToggleFollow}
+                  icon={
+                    <Heart
+                      className={cn(
+                        'h-4 w-4',
+                        following && 'fill-red-500 text-red-500'
+                      )}
+                    />
+                  }
+                >
+                  {following ? 'متابَع' : 'متابعة المتجر'}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setSharePayload({
+                    title: store.name,
+                    description:
+                      store.description ||
+                      `تصفح منتجات وعروض ${store.name} عبر سوق سقطرى`,
+                    path: `/store/${store.slug}`,
+                    kind: 'store',
+                  })
+                }
+                icon={<Share2 className="h-4 w-4 text-[#208568]" />}
+              >
+                مشاركة {isOffice ? 'المكتب' : 'المتجر'}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={openCart}
+                icon={<ShoppingCart className="h-4 w-4 text-[#208568]" />}
+              >
+                السلة ({cartCount})
+              </Button>
+              {!isOwner && (
+                <Button
+                  variant="primary"
+                  loading={startingChat}
+                  onClick={handleStartLiveStoreChat}
+                  icon={<MessageSquare className="h-4 w-4" />}
+                >
+                  دردشة فورية مع المتجر
+                </Button>
+              )}
+              <a href={`tel:${store.phone}`}>
+                <Button variant="outline" icon={<Phone className="h-4 w-4" />}>
+                  اتصال
+                </Button>
+              </a>
+              <a
+                href={buildWhatsAppLink(
+                  whatsappNumber,
+                  store.name,
+                  window.location.href
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button
+                  variant="secondary"
+                  icon={<MessageCircle className="h-4 w-4" />}
+                >
+                  واتساب
+                </Button>
+              </a>
+              {!isOwner && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (!user) {
+                      toast.info('سجّل دخولك أولاً لإرسال استفسار');
+                      navigate('/auth');
+                      return;
+                    }
+                    setInquiryProduct(null);
+                    setInquiryOpen(true);
+                  }}
+                  icon={<MessageSquare className="h-4 w-4" />}
+                >
+                  استفسار
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                onClick={handleShare}
+                aria-label="مشاركة"
+                icon={<Share2 className="h-4 w-4" />}
+              />
+            </div>
+          </div>
+
+          {/* Always-accessible Store Live Satellite Location Bar */}
+          {(store.latitude || store.region?.latitude) && (
+            <div className="mt-5 border-t border-[#EDF2EE] pt-4">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#123D32]">
+                  <MapPin className="h-4 w-4 text-[#208568]" />
+                  موقع {isOffice ? 'المكتب' : 'المتجر'} على خريطة سقطرى المباشرة (
+                  {store.region?.name_ar ?? 'سقطرى'}
+                  {store.address ? ` - ${store.address}` : ''})
+                </p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${
+                    store.latitude ?? store.region?.latitude
+                  },${store.longitude ?? store.region?.longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-extrabold text-[#208568] hover:underline"
+                >
+                  فتح الاتجاهات في Google Maps ↗
+                </a>
+              </div>
+              <SocotraMap
+                latitude={store.latitude ?? store.region?.latitude}
+                longitude={store.longitude ?? store.region?.longitude}
+                heightClass="h-56 sm:h-64"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="my-6 flex flex-wrap items-center justify-between gap-3">
+          <AnimatedTabs
+            layoutId="store-public-tabs"
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            tabs={[
+              ...(!isOffice || products.length > 0
+                ? [
+                    {
+                      id: 'products' as const,
+                      label: 'المنتجات',
+                      count: products.length,
+                      icon: <Package className="h-4 w-4" />,
+                    },
+                  ]
+                : []),
+              ...(isOffice || properties.length > 0
+                ? [
+                    {
+                      id: 'properties' as const,
+                      label: 'العقارات والأراضي',
+                      count: properties.length,
+                      icon: <Building2 className="h-4 w-4" />,
+                    },
+                  ]
+                : []),
+              {
+                id: 'reviews',
+                label: 'التقييمات',
+                count: reviews.length,
+                icon: <Star className="h-4 w-4" />,
+              },
+              {
+                id: 'about',
+                label: 'عن المتجر والموقع',
+                icon: <MapPin className="h-4 w-4" />,
+              },
+            ]}
+          />
+
+          {isOwner && (
+            <Link to="/store-dashboard">
+              <Button variant="primary" size="sm">
+                إدارة المتجر من لوحة التحكم
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        {/* TAB 1: STORE PRODUCTS */}
+        {activeTab === 'products' && (
+          <div className="space-y-8">
+            {/* Featured Products Strip */}
+            {featuredProducts.length > 0 && (
+              <div>
+                <h2 className="mb-4 flex items-center gap-2 text-lg font-extrabold text-[#123D32]">
+                  <Sparkles className="h-5 w-5 text-[#E9A83A]" />
+                  المنتجات المميزة
+                </h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {featuredProducts.map((prod) => (
+                    <StoreProductTile
+                      key={prod.id}
+                      product={prod}
+                      onOpen={() => setSelectedProduct(prod)}
+                      onAddToCart={() =>
+                        addToCart({
+                          itemType: 'store_product',
+                          productId: prod.id,
+                          storeId: store.id,
+                          storeName: store.name,
+                          sellerId: store.owner_id,
+                          title: prod.title,
+                          unitPrice: prod.price,
+                          currency: prod.currency,
+                          quantity: 1,
+                          maxQuantity: prod.quantity,
+                          imageUrl:
+                            prod.images?.find((i) => i.is_cover)?.image_url ||
+                            prod.images?.[0]?.image_url ||
+                            null,
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Search & Category Filter Inside Store */}
+            <div className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#616E6A]" />
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder={`ابحث داخل منتجات ${store.name}...`}
+                  className="input-field pr-9"
+                />
+              </div>
+              {categories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategoryId('')}
+                    className={cn(
+                      'rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
+                      !selectedCategoryId
+                        ? 'bg-[#123D32] text-white'
+                        : 'bg-[#F6F7F5] text-[#252B29] hover:bg-[#E9F5F0]'
+                    )}
+                  >
+                    الكل
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                      className={cn(
+                        'rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
+                        selectedCategoryId === cat.id
+                          ? 'bg-[#123D32] text-white'
+                          : 'bg-[#F6F7F5] text-[#252B29] hover:bg-[#E9F5F0]'
+                      )}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* All Approved Products */}
+            {filteredProducts.length === 0 ? (
+              <EmptyState
+                icon={<Package className="h-8 w-8" />}
+                title="لا توجد منتجات معتمدة مطابقة للبحث"
+                description="لم يتم إضافة منتجات معتمدة بعد أو لا توجد نتائج مطابقة لبحثك."
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredProducts.map((prod) => (
+                  <StoreProductTile
+                    key={prod.id}
+                    product={prod}
+                    onOpen={() => setSelectedProduct(prod)}
+                    onAddToCart={() =>
+                      addToCart({
+                        itemType: 'store_product',
+                        productId: prod.id,
+                        storeId: store.id,
+                        storeName: store.name,
+                        sellerId: store.owner_id,
+                        title: prod.title,
+                        unitPrice: prod.price,
+                        currency: prod.currency,
+                        quantity: 1,
+                        maxQuantity: prod.quantity,
+                        imageUrl:
+                          prod.images?.find((i) => i.is_cover)?.image_url ||
+                          prod.images?.[0]?.image_url ||
+                          null,
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: REAL ESTATE OFFICE PROPERTIES */}
+        {activeTab === 'properties' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-extrabold text-[#123D32]">
+                عروض العقارات والأراضي ({filteredProperties.length})
+              </h2>
+              <div className="inline-flex rounded-xl border border-[#DCE4DF] bg-white p-1">
+                {(
+                  [
+                    { id: 'all', label: 'الكل' },
+                    { id: 'sale', label: 'للبيع' },
+                    { id: 'rent', label: 'للإيجار' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setPropertyFilter(f.id)}
+                    className={cn(
+                      'rounded-lg px-3 py-1.5 text-xs font-bold transition-colors',
+                      propertyFilter === f.id
+                        ? 'bg-[#123D32] text-white'
+                        : 'text-[#616E6A] hover:text-[#123D32]'
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredProperties.length === 0 ? (
+              <EmptyState
+                icon={<Building2 className="h-8 w-8" />}
+                title="لا توجد عقارات أو أراضٍ منشورة حالياً"
+                description="سيظهر هنا جميع الأراضي والعقارات المعتمدة التابعة لهذا المكتب العقاري."
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredProperties.map((item) => (
+                  <PropertyCard key={item.id} listing={item} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: CUSTOMER REVIEWS */}
+        {activeTab === 'reviews' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Write a Review */}
+            <div className="lg:col-span-5">
+              <div className="surface-card p-6">
+                <h2 className="text-base font-extrabold text-[#123D32]">
+                  أضف تقييمك للمتجر
+                </h2>
+                {!user ? (
+                  <div className="mt-4 space-y-3 text-xs text-[#616E6A]">
+                    <p>سجّل دخولك لتتمكن من تقييم المتجر ومشاركة تجربتك.</p>
+                    <Link to="/auth">
+                      <Button variant="primary" size="sm">
+                        تسجيل الدخول
+                      </Button>
+                    </Link>
+                  </div>
+                ) : isOwner ? (
+                  <p className="mt-3 text-xs text-[#616E6A]">
+                    لا يمكن لصاحب المتجر تقييم متجره الخاص.
+                  </p>
+                ) : userAlreadyReviewed ? (
+                  <p className="mt-3 rounded-xl bg-[#E9F5F0] p-3 text-xs font-bold text-[#123D32]">
+                    ✓ لقد قمت بتقييم هذا المتجر مسبقاً (يُسمح بتقييم واحد لكل
+                    مستخدم).
+                  </p>
+                ) : (
+                  <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
+                    <div>
+                      <p className="mb-2 text-xs font-bold text-[#123D32]">
+                        التقييم بالنجوم *
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setReviewRating(star)}
+                            className="p-1 transition-transform hover:scale-110"
+                            aria-label={`${star} نجوم`}
+                          >
+                            <Star
+                              className={cn(
+                                'h-7 w-7',
+                                star <= reviewRating
+                                  ? 'fill-[#E9A83A] text-[#E9A83A]'
+                                  : 'text-[#DCE4DF]'
+                              )}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-[#123D32]">
+                        تعليقك عن التجربة
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="شارك رأيك في جودة المنتجات وسرعة التعامل..."
+                        className="input-field"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={submittingReview}
+                      className="w-full"
+                    >
+                      نشر التقييم
+                    </Button>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            {/* Reviews List */}
+            <div className="space-y-4 lg:col-span-7">
+              {reviews.length === 0 ? (
+                <EmptyState
+                  icon={<Star className="h-7 w-7" />}
+                  title="لا توجد تقييمات بعد"
+                  description="كن أول من يقيّم تجربته مع هذا المتجر في سوق سقطرى."
+                />
+              ) : (
+                reviews.map((rev) => (
+                  <div key={rev.id} className="surface-card p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#123D32] text-xs font-bold text-white">
+                          {(rev.user?.full_name?.[0] || 'ع').toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="text-sm font-extrabold text-[#123D32]">
+                            {rev.user?.full_name || 'عميل سوق سقطرى'}
+                          </p>
+                          <p className="text-[11px] text-[#616E6A]">
+                            {formatRelativeTime(rev.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={cn(
+                              'h-4 w-4',
+                              s <= rev.rating
+                                ? 'fill-[#E9A83A] text-[#E9A83A]'
+                                : 'text-[#DCE4DF]'
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    {rev.comment && (
+                      <p className="mt-3 text-sm leading-relaxed text-[#252B29]">
+                        {rev.comment}
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: ABOUT, SHOP PHOTOS & MAP */}
+        {activeTab === 'about' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-6">
+              <div className="surface-card space-y-4 p-6">
+                <h2 className="text-base font-extrabold text-[#123D32]">
+                  معلومات المتجر وساعات العمل
+                </h2>
+                {store.opening_hours && (
+                  <div className="flex items-start gap-2.5 text-sm">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#208568]" />
+                    <span>{store.opening_hours}</span>
+                  </div>
+                )}
+                {Boolean(store.extra_info?.delivery_available) && (
+                  <div className="inline-flex items-center gap-2 rounded-xl bg-[#E9F5F0] px-3 py-2 text-xs font-bold text-[#123D32]">
+                    <Truck className="h-4 w-4 text-[#208568]" />
+                    تتوفر خدمة التوصيل داخل سقطرى
+                  </div>
+                )}
+                {Boolean(store.extra_info?.notes) && (
+                  <p className="text-sm leading-relaxed text-[#616E6A]">
+                    {String(store.extra_info.notes)}
+                  </p>
+                )}
+              </div>
+
+              {store.shop_photos && store.shop_photos.length > 0 && (
+                <div className="surface-card p-6">
+                  <h2 className="mb-3 text-base font-extrabold text-[#123D32]">
+                    صور المحل / المكتب
+                  </h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {store.shop_photos.map((url, idx) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="aspect-[4/3] overflow-hidden rounded-xl border border-[#DCE4DF]"
+                      >
+                        <img
+                          src={url}
+                          alt={`صورة المحل ${idx + 1}`}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform hover:scale-105"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="surface-card p-6">
+                <h2 className="mb-3 text-base font-extrabold text-[#123D32]">
+                  موقع المتجر على خريطة سقطرى
+                </h2>
+                <SocotraMap
+                  latitude={store.latitude ?? store.region?.latitude ?? null}
+                  longitude={store.longitude ?? store.region?.longitude ?? null}
+                  heightClass="h-80"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Product Detail Quick Modal */}
+      <Modal
+        isOpen={Boolean(selectedProduct)}
+        onClose={() => setSelectedProduct(null)}
+        title={selectedProduct?.title}
+        subtitle={store.name}
+        size="lg"
+      >
+        {selectedProduct && (
+          <div className="space-y-5">
+            {selectedProduct.images && selectedProduct.images.length > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {selectedProduct.images.map((img) => (
+                  <img
+                    key={img.id}
+                    src={img.image_url}
+                    alt={selectedProduct.title}
+                    className="aspect-[4/3] w-full rounded-xl border border-[#DCE4DF] object-cover"
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-latin text-2xl font-black text-[#123D32]">
+                {formatPrice(selectedProduct.price, selectedProduct.currency)}
+              </p>
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-xs font-bold',
+                    PRODUCT_AVAILABILITY_META[selectedProduct.availability_status]
+                      .colorClass
+                  )}
+                >
+                  {
+                    PRODUCT_AVAILABILITY_META[selectedProduct.availability_status]
+                      .label
+                  }
+                </span>
+                <Badge>الكمية المتاحة: {selectedProduct.quantity}</Badge>
+              </div>
+            </div>
+
+            {selectedProduct.description && (
+              <p className="whitespace-pre-line text-sm leading-7 text-[#252B29]">
+                {selectedProduct.description}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-2 border-t border-[#EDF2EE] pt-4">
+              {selectedProduct.quantity > 0 &&
+              selectedProduct.availability_status !== 'out_of_stock' ? (
+                <Button
+                  variant="accent"
+                  className="flex-1"
+                  onClick={() => {
+                    addToCart({
+                      itemType: 'store_product',
+                      productId: selectedProduct.id,
+                      storeId: store.id,
+                      storeName: store.name,
+                      sellerId: store.owner_id,
+                      title: selectedProduct.title,
+                      unitPrice: selectedProduct.price,
+                      currency: selectedProduct.currency,
+                      quantity: 1,
+                      maxQuantity: selectedProduct.quantity,
+                      imageUrl:
+                        selectedProduct.images?.find((i) => i.is_cover)
+                          ?.image_url ||
+                        selectedProduct.images?.[0]?.image_url ||
+                        null,
+                    });
+                    setSelectedProduct(null);
+                    openCart();
+                  }}
+                  icon={<ShoppingCart className="h-4 w-4" />}
+                >
+                  إضافة للسلة وإتمام الطلب
+                </Button>
+              ) : (
+                <div className="w-full rounded-xl border border-red-200 bg-red-50 py-2.5 text-center text-xs font-black text-red-700">
+                  ✓ تم البيع / نفد المخزون
+                </div>
+              )}
+              <a
+                href={buildWhatsAppLink(
+                  whatsappNumber,
+                  `${selectedProduct.title} (${store.name})`,
+                  window.location.href
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1"
+              >
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  icon={<MessageCircle className="h-4 w-4" />}
+                >
+                  اطلب عبر واتساب
+                </Button>
+              </a>
+              <Button
+                variant="primary"
+                className="flex-1"
+                onClick={() => {
+                  const target = selectedProduct;
+                  setSelectedProduct(null);
+                  if (!user) {
+                    toast.info('سجّل دخولك أولاً لإرسال استفسار');
+                    navigate('/auth');
+                    return;
+                  }
+                  setInquiryProduct(target);
+                  setInquiryOpen(true);
+                }}
+                icon={<MessageSquare className="h-4 w-4" />}
+              >
+                استفسار داخل المنصة
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Store Inquiry Modal */}
+      <Modal
+        isOpen={inquiryOpen}
+        onClose={() => setInquiryOpen(false)}
+        title="إرسال استفسار للمتجر"
+        subtitle={
+          inquiryProduct
+            ? `${store.name} • بخصوص: ${inquiryProduct.title}`
+            : store.name
+        }
+      >
+        <form onSubmit={handleSendInquiry} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#123D32]">
+                اسمك *
+              </label>
+              <input
+                type="text"
+                required
+                value={inquiryName}
+                onChange={(e) => setInquiryName(e.target.value)}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#123D32]">
+                رقم هاتفك
+              </label>
+              <input
+                type="tel"
+                value={inquiryPhone}
+                onChange={(e) => setInquiryPhone(e.target.value)}
+                dir="ltr"
+                className="input-field font-latin text-right"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#123D32]">
+              رسالتك *
+            </label>
+            <textarea
+              required
+              rows={4}
+              value={inquiryMsg}
+              onChange={(e) => setInquiryMsg(e.target.value)}
+              placeholder="اكتب استفسارك حول التوفر أو التوصيل أو السعر..."
+              className="input-field"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setInquiryOpen(false)}>
+              إلغاء
+            </Button>
+            <Button type="submit" variant="primary" loading={sendingInquiry}>
+              إرسال
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Social Media Share Modal */}
+      <ShareModal
+        payload={sharePayload}
+        onClose={() => setSharePayload(null)}
+      />
+    </PageTransition>
+  );
+};
+
+const StoreProductTile: React.FC<{
+  product: StoreProduct;
+  onOpen: () => void;
+  onAddToCart: () => void;
+}> = ({ product, onOpen, onAddToCart }) => {
+  const cover =
+    product.images?.find((i) => i.is_cover)?.image_url ||
+    product.images?.[0]?.image_url;
+  const isSoldOut =
+    product.quantity <= 0 || product.availability_status === 'out_of_stock';
+  const avail = PRODUCT_AVAILABILITY_META[product.availability_status];
+
+  return (
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-[#DCE4DF] bg-white text-right shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-[#208568]/50 hover:shadow-card-hover">
+      <button type="button" onClick={onOpen} className="text-right">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EEF3EF]">
+          {cover ? (
+            <img
+              src={cover}
+              alt={product.title}
+              loading="lazy"
+              className={cn(
+                'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]',
+                isSoldOut && 'opacity-65 grayscale'
+              )}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-[#8DA098]">
+              <ImageOff className="h-8 w-8" />
+            </div>
+          )}
+          <div className="absolute top-2.5 right-2.5 flex flex-wrap gap-1">
+            {isSoldOut ? (
+              <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-sm">
+                تم البيع / نفد المخزون
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                  avail.colorClass
+                )}
+              >
+                {avail.label}
+              </span>
+            )}
+            {product.is_featured && (
+              <span className="rounded-full bg-[#E9A83A] px-2 py-0.5 text-[10px] font-extrabold text-[#123D32]">
+                مميز
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="p-4 pb-2">
+          {product.category && (
+            <span className="text-[11px] font-bold text-[#208568]">
+              {product.category.name}
+            </span>
+          )}
+          <h3 className="mt-0.5 line-clamp-2 text-sm font-extrabold text-[#123D32] group-hover:text-[#208568]">
+            {product.title}
+          </h3>
+          <div className="mt-2 flex items-center justify-between">
+            <span className="font-latin text-base font-black text-[#123D32]">
+              {formatPrice(product.price, product.currency)}
+            </span>
+            <span className="text-[11px] font-semibold text-[#616E6A]">
+              المتوفر: <span className="font-latin">{product.quantity}</span>
+            </span>
+          </div>
+        </div>
+      </button>
+
+      <div className="mt-auto px-4 pb-4 pt-2">
+        <Button
+          variant={isSoldOut ? 'outline' : 'primary'}
+          size="sm"
+          disabled={isSoldOut}
+          onClick={onAddToCart}
+          className="w-full"
+          icon={<ShoppingCart className="h-3.5 w-3.5" />}
+        >
+          {isSoldOut ? 'تم البيع' : 'إضافة إلى السلة'}
+        </Button>
+      </div>
+    </div>
+  );
+};
