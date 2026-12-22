@@ -41,6 +41,7 @@ import { PropertyCard } from '../components/listings/PropertyCard';
 import { StoreCard } from '../components/stores/StoreCard';
 import { DailyDealsStrip } from '../components/deals/DailyDealsStrip';
 import { SocotraStoriesBar } from '../components/home/SocotraStoriesBar';
+import { MobileHomeHero } from '../components/home/MobileHomeHero';
 import { ListingGridSkeleton, SkeletonBox } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 
@@ -227,8 +228,16 @@ export const HomePage: React.FC = () => {
 
   return (
     <PageTransition>
-      {/* SIGNATURE SUNLIT SOCOTRA SCENIC HERO SECTION */}
-      <section className="relative overflow-hidden bg-[#0C5629] text-white">
+      {/* DEDICATED SIGNATURE MOBILE APP HOME HERO (EXACT MOCKUP EXPERIENCE ON PHONES/TABLETS) */}
+      <MobileHomeHero
+        query={query}
+        onQueryChange={setQuery}
+        onSearchSubmit={handleHeroSearch}
+        sectionsCount={activeSectionKeys.length}
+      />
+
+      {/* DESKTOP SIGNATURE SUNLIT SOCOTRA SCENIC HERO SECTION */}
+      <section className="relative hidden overflow-hidden bg-[#0C5629] text-white lg:block">
         {/* Real Scenic Dragon's Blood Tree & Turquoise Socotra Coastline Backdrop */}
         <div className="pointer-events-none absolute inset-0">
           <img
@@ -416,8 +425,8 @@ export const HomePage: React.FC = () => {
         </svg>
       </section>
 
-      {/* QUICK VISUAL GUIDE STRIP: CRYSTAL-CLEAR ENTRY FOR EVERY NEW VISITOR */}
-      <section className="container-market -mt-6 relative z-20 pb-2">
+      {/* QUICK VISUAL GUIDE STRIP: DESKTOP ENTRY CARDS (Mobile uses the signature 2x3 tiles above) */}
+      <section className="container-market relative z-20 -mt-6 hidden pb-2 lg:block">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3.5">
           <Link
             to="/listings/new"

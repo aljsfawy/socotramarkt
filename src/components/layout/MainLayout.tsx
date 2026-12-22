@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { SocotraPulseBar } from './SocotraPulseBar';
 import { Footer } from './Footer';
@@ -23,18 +23,24 @@ const LazyCartDrawer = lazy(() =>
 
 export const MainLayout: React.FC = () => {
   const { homeContent } = usePlatformSettings();
+  const location = useLocation();
+  const isHomeRoute = location.pathname === '/';
 
   return (
     <SectionsDrawerProvider>
-      <div className="flex min-h-screen flex-col bg-[#F6F7F5] text-[#252B29]">
+      <div className="flex min-h-screen flex-col bg-[#F5F9F5] text-[#162720]">
         <SetupBanner />
-        <SocotraPulseBar />
+        <div className={isHomeRoute ? 'hidden lg:block' : undefined}>
+          <SocotraPulseBar />
+        </div>
         {homeContent.announcement_banner && (
           <div className="bg-[#E9A83A] px-4 py-2 text-center text-xs font-extrabold text-[#123D32] sm:text-sm">
             {homeContent.announcement_banner}
           </div>
         )}
-        <Header />
+        <div className={isHomeRoute ? 'hidden lg:block' : undefined}>
+          <Header />
+        </div>
         <main className="flex-1">
           <Outlet />
         </main>
