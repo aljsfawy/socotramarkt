@@ -34,7 +34,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useSectionsDrawer } from '../components/layout/SectionsDrawer';
 import type { Category, Listing, Region, SectionType, Store, StoreDeal, StoreStory } from '../types/database';
 import { SECTIONS_META } from '../lib/constants';
-import { SECTION_GRADIENTS, SECTION_ICONS } from '../lib/sectionIcons';
+import { SECTION_VISUALS } from '../lib/sectionVisuals';
 import { Button } from '../components/ui/Button';
 import { ListingCard } from '../components/listings/ListingCard';
 import { PropertyCard } from '../components/listings/PropertyCard';
@@ -529,11 +529,10 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="no-scrollbar flex flex-nowrap items-stretch gap-2.5 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex flex-nowrap items-stretch gap-2.5 overflow-x-auto pb-1.5">
               {activeSectionKeys.map((secKey) => {
                 const meta = SECTIONS_META[secKey];
-                const Icon = SECTION_ICONS[secKey];
-                const gradient = SECTION_GRADIENTS[secKey];
+                const visual = SECTION_VISUALS[secKey];
                 const subCount = categories.filter(
                   (c) => c.section_type === secKey && c.parent_id !== null && c.is_active
                 ).length;
@@ -542,19 +541,32 @@ export const HomePage: React.FC = () => {
                   <Link
                     key={secKey}
                     to={meta.route}
-                    className="group flex w-[132px] shrink-0 flex-col items-center rounded-2xl border border-[#E6EDE9] bg-[#F8FAF8] p-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-[#208568]/60 hover:bg-white hover:shadow-card sm:w-[144px]"
+                    className="group flex w-[138px] shrink-0 flex-col overflow-hidden rounded-[20px] border border-[#E4EDE7] bg-white text-center shadow-[0_4px_12px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22A047]/70 hover:shadow-card sm:w-[152px]"
                   >
-                    <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white shadow-sm transition-transform duration-200 group-hover:scale-105`}
+                    <div
+                      className="relative h-[74px] w-full overflow-hidden pb-[4px]"
+                      style={{ backgroundColor: visual.accentHex }}
                     >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span className="mt-2 line-clamp-1 text-xs font-extrabold text-[#123D32] group-hover:text-[#208568]">
-                      {isEn ? meta.titleEn : meta.titleAr}
-                    </span>
-                    <span className="mt-0.5 text-[10px] font-semibold text-[#616E6A]">
-                      {subCount > 0 ? `${subCount} ${t('subcategories')}` : t('browseSection')}
-                    </span>
+                      <div
+                        className="h-full w-full overflow-hidden rounded-b-[18px]"
+                        style={{ backgroundColor: visual.tintHex }}
+                      >
+                        <img
+                          src={visual.image}
+                          alt={meta.titleAr}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                    </div>
+                    <div className="px-2 py-2.5">
+                      <span className="line-clamp-1 block text-xs font-extrabold text-[#123D32] group-hover:text-[#127A37]">
+                        {isEn ? meta.titleEn : meta.titleAr}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] font-semibold text-[#616E6A]">
+                        {subCount > 0 ? `${subCount} ${t('subcategories')}` : t('browseSection')}
+                      </span>
+                    </div>
                   </Link>
                 );
               })}
