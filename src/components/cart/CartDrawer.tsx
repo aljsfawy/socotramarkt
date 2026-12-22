@@ -201,37 +201,50 @@ export const CartDrawer: React.FC = () => {
   return (
     <AnimatePresence>
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-stretch">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeDrawer}
-            className="fixed inset-0 bg-[#123D32]/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#071D17]/65 backdrop-blur-md"
           />
 
           <motion.aside
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ duration: 0.26, ease: MARKET_EASE }}
-            className="relative z-10 mr-auto flex h-full w-full max-w-md flex-col bg-white shadow-elevated"
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 40 }}
+            transition={{ duration: 0.28, ease: MARKET_EASE }}
+            className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[30px] border-t border-[#DCE4DF] bg-white shadow-2xl sm:mr-auto sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-r-3xl sm:border-t-0"
           >
+            {/* Mobile Accent & Handle */}
+            <div className="h-1 w-full bg-gradient-to-l from-[#123D32] via-[#E9A83A] to-[#208568]" />
+            <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
+              <div className="h-1.5 w-12 rounded-full bg-[#CBD7D1]" />
+            </div>
+
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#DCE4DF] px-5 py-4">
-              <div className="flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5 text-[#208568]" />
-                <h2 className="text-base font-extrabold text-[#123D32]">
-                  سلة المشتريات ({totalCount})
-                </h2>
+            <div className="flex items-center justify-between border-b border-[#EDF2EE] bg-gradient-to-l from-[#F8FAF8] to-white px-5 py-3.5 sm:py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#123D32] text-[#E9A83A] shadow-sm">
+                  <ShoppingCart className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-base font-black text-[#123D32]">
+                    سلة المشتريات ({totalCount})
+                  </h2>
+                  <p className="text-[10px] font-semibold text-[#616E6A]">
+                    اطلب مباشرة من المتاجر الموثقة في سقطرى
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={closeDrawer}
                 aria-label="إغلاق السلة"
-                className="rounded-lg p-1.5 text-[#616E6A] hover:bg-[#F6F7F5]"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE4DF] bg-white text-[#616E6A] shadow-sm transition hover:bg-[#123D32] hover:text-white active:scale-90"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 

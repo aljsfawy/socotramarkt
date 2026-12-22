@@ -131,16 +131,16 @@ const SectionsDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
             className="fixed inset-0 bg-[#0B231D]/55 backdrop-blur-sm"
           />
 
-          {/* RTL Right-Side Sliding Panel */}
+          {/* RTL Right-Side Sliding Panel (Exclusive Rounded Edge) */}
           <motion.aside
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ duration: 0.26, ease: MARKET_EASE }}
-            className="relative z-10 flex h-full w-[340px] max-w-[88vw] flex-col bg-white shadow-2xl"
+            transition={{ duration: 0.28, ease: MARKET_EASE }}
+            className="relative z-10 flex h-full w-[340px] max-w-[88vw] flex-col overflow-hidden rounded-l-[28px] bg-white shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#DCE4DF] bg-[#123D32] px-4 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-white/15 bg-gradient-to-l from-[#0C2B23] via-[#123D32] to-[#1A5847] px-4 py-4 text-white">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-[#E9A83A]">
                   <LayoutGrid className="h-5 w-5" />

@@ -125,13 +125,14 @@ export const NotificationBell: React.FC = () => {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: MARKET_EASE }}
-            className="absolute left-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[#DCE4DF] bg-white shadow-elevated sm:w-96"
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.2, ease: MARKET_EASE }}
+            className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-3xl border border-[#DCE4DF] bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-96"
           >
-            <div className="flex items-center justify-between border-b border-[#DCE4DF] bg-[#F9FAF9] px-4 py-3">
+            <div className="h-1 w-full bg-gradient-to-l from-[#123D32] via-[#E9A83A] to-[#208568]" />
+            <div className="flex items-center justify-between border-b border-[#EDF2EE] bg-gradient-to-l from-[#F8FAF8] to-white px-4 py-3.5">
               <p className="text-sm font-extrabold text-[#123D32]">
                 الإشعارات ({unreadCount})
               </p>

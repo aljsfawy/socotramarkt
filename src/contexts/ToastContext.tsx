@@ -62,7 +62,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-5 left-5 z-[100] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+        className="pointer-events-none fixed inset-x-3 top-4 z-[100] flex flex-col items-center gap-2.5 sm:inset-x-auto sm:top-auto sm:bottom-5 sm:left-5 sm:w-full sm:max-w-sm sm:items-stretch"
       >
         <AnimatePresence mode="popLayout">
           {toasts.map((t) => {
@@ -72,28 +72,38 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
                 : t.type === 'error'
                 ? AlertCircle
                 : Info;
-            const accent =
+            const iconBg =
               t.type === 'success'
-                ? 'border-emerald-200 bg-white text-emerald-800'
+                ? 'bg-emerald-500/15 text-emerald-600'
                 : t.type === 'error'
-                ? 'border-red-200 bg-white text-red-700'
-                : 'border-[#DCE4DF] bg-white text-[#123D32]';
+                ? 'bg-red-500/15 text-red-600'
+                : 'bg-[#123D32]/10 text-[#123D32]';
+            const borderAccent =
+              t.type === 'success'
+                ? 'border-emerald-200/90'
+                : t.type === 'error'
+                ? 'border-red-200/90'
+                : 'border-[#DCE4DF]';
 
             return (
               <motion.div
                 key={t.id}
                 layout
-                initial={{ opacity: 0, y: 18, scale: 0.95 }}
+                initial={{ opacity: 0, y: -20, scale: 0.94 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                transition={{ duration: 0.22, ease: MARKET_EASE }}
-                className={`pointer-events-auto flex items-start gap-3 rounded-2xl border p-4 shadow-elevated ${accent}`}
+                exit={{ opacity: 0, y: -12, scale: 0.94 }}
+                transition={{ duration: 0.24, ease: MARKET_EASE }}
+                className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border bg-white/95 p-3.5 shadow-[0_14px_38px_rgba(7,29,23,0.18)] backdrop-blur-xl ${borderAccent}`}
               >
-                <Icon className="mt-0.5 h-5 w-5 shrink-0" />
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[#252B29]">{t.title}</p>
+                  <p className="text-sm font-black text-[#123D32]">{t.title}</p>
                   {t.description && (
-                    <p className="mt-0.5 text-xs text-[#616E6A]">
+                    <p className="mt-0.5 text-xs font-medium leading-relaxed text-[#616E6A]">
                       {t.description}
                     </p>
                   )}
@@ -101,7 +111,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
                 <button
                   type="button"
                   onClick={() => removeToast(t.id)}
-                  className="rounded-lg p-1 text-[#616E6A] hover:bg-[#F6F7F5]"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#616E6A] hover:bg-[#F6F7F5]"
                   aria-label="إغلاق الإشعار"
                 >
                   <X className="h-4 w-4" />
