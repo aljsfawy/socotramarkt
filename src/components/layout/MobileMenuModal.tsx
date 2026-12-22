@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -148,11 +149,13 @@ export const MobileMenuModal: React.FC<MobileMenuModalProps> = ({
     { to: '/about', label: isEn ? 'About Us' : 'من نحن', icon: Info },
   ];
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="القائمة السريعة والعملة"
@@ -169,11 +172,11 @@ export const MobileMenuModal: React.FC<MobileMenuModalProps> = ({
 
           {/* Signature Floating Socotra Modal Matching Official Mockup 1-to-1 */}
           <motion.div
-            initial={{ opacity: 0, y: 36, scale: 0.96 }}
+            initial={{ opacity: 0, y: 28, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 28, scale: 0.96 }}
-            transition={{ duration: 0.26, ease: MARKET_EASE }}
-            className="relative z-10 flex max-h-[92dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-[30px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_64px_rgba(7,35,20,0.38)]"
+            exit={{ opacity: 0, y: 20, scale: 0.96 }}
+            transition={{ duration: 0.24, ease: MARKET_EASE }}
+            className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[430px] flex-col overflow-hidden rounded-[30px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_64px_rgba(7,35,20,0.38)]"
           >
             {/* 1. SCENIC TOP-LEFT DRAGON'S BLOOD TREE HEADER */}
             <div className="relative shrink-0 overflow-hidden bg-white px-5 pt-5 pb-4">
@@ -233,7 +236,7 @@ export const MobileMenuModal: React.FC<MobileMenuModalProps> = ({
             </div>
 
             {/* 2. SCROLLABLE BODY: 2-COL WHITE PILL GRID + CURRENCY SELECTOR CARD */}
-            <div className="relative z-10 flex-1 space-y-3 overflow-y-auto px-4 pt-3 pb-4">
+            <div className="relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-3 pb-4">
               {/* Row 1: Active Lime-Emerald Currency Pill + Language Pill */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -494,6 +497,7 @@ export const MobileMenuModal: React.FC<MobileMenuModalProps> = ({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -199,10 +200,12 @@ export const CartDrawer: React.FC = () => {
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-stretch">
+        <div className="fixed inset-0 z-[90] flex items-end sm:items-stretch">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -546,6 +549,7 @@ export const CartDrawer: React.FC = () => {
           </motion.aside>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

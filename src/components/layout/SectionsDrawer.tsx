@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -143,11 +144,13 @@ const SectionsDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
     setSelectedSection(secKey);
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-start"
+          className="fixed inset-0 z-[90] flex justify-start"
           role="dialog"
           aria-modal="true"
           aria-label="جميع أقسام سوق سقطرى"
@@ -514,6 +517,7 @@ const SectionsDrawer: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
           </motion.aside>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };

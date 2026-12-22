@@ -130,7 +130,7 @@ export const NotificationBell: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: MARKET_EASE }}
-            className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-[28px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_56px_rgba(7,35,20,0.28)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-96"
+            className="absolute left-0 top-12 z-[90] max-h-[75dvh] w-[min(360px,calc(100vw-1.5rem))] overflow-hidden rounded-[28px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_56px_rgba(7,35,20,0.28)] sm:mt-1 sm:w-96"
           >
             {/* Signature Scenic Socotra Top-Left Popup Header */}
             <div className="relative overflow-hidden bg-white px-4 pt-3.5 pb-3">

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -54,11 +55,13 @@ export const Modal: React.FC<ModalProps> = ({
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -74,17 +77,17 @@ export const Modal: React.FC<ModalProps> = ({
 
           {/* Signature Socotra Floating Pearl Popup with Dragon's Blood Tree Header & Flowing Green Waves */}
           <motion.div
-            initial={{ opacity: 0, y: 36, scale: 0.96 }}
+            initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 28, scale: 0.96 }}
-            transition={{ duration: 0.26, ease: MARKET_EASE }}
+            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            transition={{ duration: 0.24, ease: MARKET_EASE }}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.3 }}
             dragListener={false}
             onDragEnd={handleDragEnd}
             className={cn(
-              'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[30px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_64px_rgba(7,35,20,0.36)]',
+              'relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-[30px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_64px_rgba(7,35,20,0.36)]',
               sizeClasses[size],
               className
             )}
@@ -157,7 +160,7 @@ export const Modal: React.FC<ModalProps> = ({
             </div>
 
             {/* Scrollable Body */}
-            <div className="safe-bottom relative z-10 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+            <div className="safe-bottom relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
               {children}
             </div>
 
@@ -181,6 +184,7 @@ export const Modal: React.FC<ModalProps> = ({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
