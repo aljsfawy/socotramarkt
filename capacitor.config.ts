@@ -5,6 +5,11 @@ const config: CapacitorConfig = {
   appName: 'سوق سقطرى',
   webDir: 'dist',
   server: {
+    // Live cloud auto-update: any update deployed to socotra-markting.com
+    // appears automatically inside the mobile app with ZERO APK reinstall!
+    url: 'https://socotra-markting.com',
+    cleartext: false,
+    errorPath: 'offline.html',
     androidScheme: 'https',
     iosScheme: 'https',
     allowNavigation: [
@@ -16,18 +21,18 @@ const config: CapacitorConfig = {
     ],
   },
   android: {
-    backgroundColor: '#123D32',
+    backgroundColor: '#0C5A2B',
     allowMixedContent: false,
   },
   ios: {
-    backgroundColor: '#123D32',
+    backgroundColor: '#0C5A2B',
     contentInset: 'automatic',
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1600,
+      launchShowDuration: 1400,
       launchAutoHide: true,
-      backgroundColor: '#123D32',
+      backgroundColor: '#0C5A2B',
       androidSplashResourceName: 'splash',
       showSpinner: false,
       splashFullScreen: true,
@@ -35,7 +40,7 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#123D32',
+      backgroundColor: '#0C5A2B',
       overlaysWebView: false,
     },
   },
