@@ -41,7 +41,23 @@ import { CURRENCY_OPTIONS } from '../../lib/constants';
 import { formatPrice } from '../../lib/utils';
 import { useToast } from '../../contexts/ToastContext';
 import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 import { SubscriptionInvoiceModal } from '../invoices/SubscriptionInvoiceModal';
+
+function extractErrMsg(err: unknown): string {
+  if (!err) return 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.';
+  if (typeof err === 'string') return err;
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && 'message' in err) {
+    const msg = String((err as { message?: unknown }).message || '');
+    const details =
+      'details' in err && (err as { details?: unknown }).details
+        ? ` — ${String((err as { details?: unknown }).details)}`
+        : '';
+    if (msg) return `${msg}${details}`;
+  }
+  return 'تعذر إتمام الطلب، يرجى التحقق من الاتصال والمحاولة مجدداً.';
+}
 
 export const StoreDealsManager: React.FC<{
   storeId: string;
@@ -359,12 +375,14 @@ export const StorePlansManager: React.FC<{
   const [receiptUrl, setReceiptUrl] = useState('');
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [showAllScopes, setShowAllScopes] = useState(false);
   const [invoiceSub, setInvoiceSub] = useState<StoreSubscription | null>(null);
 
   useEffect(() => {
     setLoading(true);
     Promise.all([
-      fetchSubscriptionPlans('store'),
+      fetchSubscriptionPlans('all'),
       fetchStoreSubscriptions(storeId),
       fetchSubscriptionBanks(),
     ])
@@ -377,6 +395,10 @@ export const StorePlansManager: React.FC<{
       })
       .finally(() => setLoading(false));
   }, [storeId]);
+
+  const visiblePlans = showAllScopes
+    ? plans
+    : plans.filter((p) => p.plan_scope === 'store' || p.plan_scope === 'both');
 
   const activeSub = subs.find(
     (s) => s.status === 'active' && (!s.ends_at || new Date(s.ends_at) > new Date())
@@ -412,9 +434,12 @@ export const StorePlansManager: React.FC<{
 
   const handleRequestUpgrade = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (!selectedPlan) return;
     if (selectedPlan.price_monthly > 0 && !paymentRef.trim() && !receiptUrl) {
-      toast.error('يرجى كتابة رقم الحوالة أو رفع صورة سند الإيداع لتسريع التفعيل');
+      const msg = 'يرجى كتابة رقم الحوالة أو رفع صورة سند الإيداع لتسريع التفعيل.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     setSubmitting(true);
@@ -437,16 +462,16 @@ export const StorePlansManager: React.FC<{
       setSelectedPlan(null);
       setPaymentRef('');
       setReceiptUrl('');
+      setFormError(null);
       setInvoiceSub(created);
       toast.success(
         `تم إرسال طلب الاشتراك وإصدار فاتورتك #${created.invoice_number || ''} فوراً!`,
         'بمجرد مطابقة السند يصبح متجرك مميزاً في صدارة سوق سقطرى.'
       );
     } catch (err) {
-      toast.error(
-        'تعذر إرسال طلب الترقية',
-        err instanceof Error ? err.message : undefined
-      );
+      const errText = extractErrMsg(err);
+      setFormError(errText);
+      toast.error('تعذر إرسال طلب الترقية', errText);
     } finally {
       setSubmitting(false);
     }
@@ -498,9 +523,40 @@ export const StorePlansManager: React.FC<{
         </div>
       </div>
 
+      {/* Scope Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-extrabold text-[#123D32]">
+          الباقات المتاحة ({visiblePlans.length})
+        </p>
+        <div className="inline-flex rounded-xl border border-[#DCE4DF] bg-white p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setShowAllScopes(false)}
+            className={`rounded-lg px-3 py-1 font-extrabold transition ${
+              !showAllScopes
+                ? 'bg-[#123D32] text-white'
+                : 'text-[#616E6A] hover:text-[#123D32]'
+            }`}
+          >
+            باقات المتاجر
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAllScopes(true)}
+            className={`rounded-lg px-3 py-1 font-extrabold transition ${
+              showAllScopes
+                ? 'bg-[#123D32] text-white'
+                : 'text-[#616E6A] hover:text-[#123D32]'
+            }`}
+          >
+            عرض كل الباقات ({plans.length})
+          </button>
+        </div>
+      </div>
+
       {/* Plans Comparison Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {plans.map((plan) => {
+        {visiblePlans.map((plan) => {
           const isCurrent = activeSub?.plan_id === plan.id || (!activeSub && plan.slug === 'free');
           const isGold = plan.slug === 'gold' || plan.grants_verified_badge;
 
@@ -572,7 +628,10 @@ export const StorePlansManager: React.FC<{
                     variant={isGold ? 'accent' : 'primary'}
                     size="sm"
                     className="w-full"
-                    onClick={() => setSelectedPlan(plan)}
+                    onClick={() => {
+                      setFormError(null);
+                      setSelectedPlan(plan);
+                    }}
                   >
                     {isCurrent ? 'تجديد الاشتراك' : `اشترك في ${plan.badge_label}`}
                   </Button>
@@ -583,155 +642,170 @@ export const StorePlansManager: React.FC<{
         })}
       </div>
 
-      {/* Upgrade Payment Form with Bank Accounts + Receipt Upload */}
-      {selectedPlan && (
-        <form
-          onSubmit={handleRequestUpgrade}
-          className="surface-card space-y-4 border-2 border-[#E9A83A] p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-sm font-black text-[#123D32]">
-                إتمام اشتراك: {selectedPlan.name_ar} (
-                {formatPrice(selectedPlan.price_monthly, selectedPlan.currency)} /{' '}
-                {selectedPlan.duration_days} يوماً)
-              </h4>
-              <p className="text-[11px] text-[#616E6A]">
-                حوّل المبلغ لأحد الحسابات أدناه ثم أدخل رقم الحوالة وارفع صورة السند لإصدار فاتورة الاشتراك الرسمية فوراً.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedPlan(null)}
-              className="text-xs font-bold text-red-600 hover:underline"
-            >
-              إلغاء
-            </button>
-          </div>
+      {/* Upgrade Payment Modal (Opens Right In Front of the User!) */}
+      <Modal
+        isOpen={Boolean(selectedPlan)}
+        onClose={() => {
+          setSelectedPlan(null);
+          setFormError(null);
+        }}
+        title={
+          selectedPlan
+            ? `إتمام اشتراك: ${selectedPlan.name_ar}`
+            : 'إتمام الاشتراك'
+        }
+        subtitle={
+          selectedPlan
+            ? `${formatPrice(selectedPlan.price_monthly, selectedPlan.currency)} / ${selectedPlan.duration_days} يوماً`
+            : undefined
+        }
+        size="lg"
+      >
+        {selectedPlan && (
+          <form onSubmit={handleRequestUpgrade} className="space-y-4">
+            <p className="text-xs text-[#616E6A]">
+              حوّل المبلغ لأحد الحسابات أدناه ثم أدخل رقم الحوالة وارفع صورة السند لإصدار فاتورة الاشتراك الرسمية فوراً.
+            </p>
 
-          {/* Bank Account Selector & Live Details */}
-          <div className="rounded-2xl border border-[#DCE4DF] bg-[#F8FAF8] p-3.5 space-y-2.5">
-            <label className="flex items-center gap-1.5 text-xs font-black text-[#123D32]">
-              <Building2 className="h-4 w-4 text-[#208568]" />
-              اختر البنك أو الصرافة للتحويل:
-            </label>
-            <select
-              value={selectedBank?.id || ''}
-              onChange={(e) => setSelectedBankId(e.target.value)}
-              className="input-field bg-white text-xs font-bold"
-            >
-              {banks.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.bank_name} ({b.currency})
-                </option>
-              ))}
-            </select>
-
-            {selectedBank && (
-              <div className="rounded-xl border border-[#DCE4DF] bg-white p-3 text-xs space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-[#123D32]">
-                    {selectedBank.bank_name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(selectedBank.account_number);
-                      toast.success('تم نسخ رقم الحساب');
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#E9F5F0] px-2 py-0.5 text-[10px] font-extrabold text-[#123D32]"
-                  >
-                    <Copy className="h-3 w-3" />
-                    نسخ الرقم
-                  </button>
-                </div>
-                <p className="text-[#616E6A]">
-                  اسم الحساب: <strong className="text-[#123D32]">{selectedBank.account_name}</strong>
-                </p>
-                <p className="text-[#616E6A]">
-                  رقم الحساب:{' '}
-                  <strong className="font-latin text-[#123D32]">
-                    {selectedBank.account_number}
-                  </strong>
-                </p>
-                {selectedBank.notes && (
-                  <p className="text-[11px] text-[#208568]">{selectedBank.notes}</p>
-                )}
+            {formError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">
+                ⚠️ {formError}
               </div>
             )}
-          </div>
 
-          {/* Transfer Reference & Receipt Image Upload */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="label-field">رقم الحوالة / المرجع / الإيداع *</label>
-              <input
-                type="text"
-                required
-                value={paymentRef}
-                onChange={(e) => setPaymentRef(e.target.value)}
-                placeholder="مثال: رقم حوالة الكريمي أو العمقي"
-                className="input-field font-latin"
-              />
-            </div>
-
-            <div>
-              <label className="label-field">رفع صورة سند الاشتراك / ورقة الإيداع *</label>
-              <label className="flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#208568]/50 bg-[#E9F5F0]/50 px-3 text-xs font-extrabold text-[#123D32] transition hover:bg-[#E9F5F0]">
-                {uploadingReceipt ? (
-                  <span>جاري رفع السند...</span>
-                ) : receiptUrl ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    تم إرفاق السند (اضغط للتغيير)
-                  </>
-                ) : (
-                  <>
-                    <Camera className="h-4 w-4 text-[#208568]" />
-                    اختر صورة سند التحويل أو الإيداع
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={uploadingReceipt}
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    handleUploadReceipt(f);
-                  }}
-                />
+            {/* Bank Account Selector & Live Details */}
+            <div className="rounded-2xl border border-[#DCE4DF] bg-[#F8FAF8] p-3.5 space-y-2.5">
+              <label className="flex items-center gap-1.5 text-xs font-black text-[#123D32]">
+                <Building2 className="h-4 w-4 text-[#208568]" />
+                اختر البنك أو الصرافة للتحويل:
               </label>
-            </div>
-          </div>
+              <select
+                value={selectedBank?.id || ''}
+                onChange={(e) => setSelectedBankId(e.target.value)}
+                className="input-field bg-white text-xs font-bold"
+              >
+                {banks.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.bank_name} ({b.currency})
+                  </option>
+                ))}
+              </select>
 
-          {receiptUrl && (
-            <div className="flex items-center gap-3 rounded-xl border border-[#DCE4DF] bg-[#F8FAF8] p-2.5">
-              <img
-                src={receiptUrl}
-                alt="معاينة سند الاشتراك"
-                className="h-16 w-16 rounded-lg border border-[#DCE4DF] object-cover"
-              />
-              <div className="text-xs">
-                <p className="font-extrabold text-emerald-700">✓ تم إرفاق صورة السند</p>
-                <p className="text-[11px] text-[#616E6A]">
-                  ستُرفق الصورة مباشرة بفاتورة اشتراكك الشهرية الرسمية.
-                </p>
+              {selectedBank && (
+                <div className="rounded-xl border border-[#DCE4DF] bg-white p-3 text-xs space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-[#123D32]">
+                      {selectedBank.bank_name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(selectedBank.account_number);
+                        toast.success('تم نسخ رقم الحساب');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#E9F5F0] px-2 py-0.5 text-[10px] font-extrabold text-[#123D32]"
+                    >
+                      <Copy className="h-3 w-3" />
+                      نسخ الرقم
+                    </button>
+                  </div>
+                  <p className="text-[#616E6A]">
+                    اسم الحساب: <strong className="text-[#123D32]">{selectedBank.account_name}</strong>
+                  </p>
+                  <p className="text-[#616E6A]">
+                    رقم الحساب:{' '}
+                    <strong className="font-latin text-[#123D32]">
+                      {selectedBank.account_number}
+                    </strong>
+                  </p>
+                  {selectedBank.notes && (
+                    <p className="text-[11px] text-[#208568]">{selectedBank.notes}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Transfer Reference & Receipt Image Upload */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label-field">رقم الحوالة / المرجع / الإيداع *</label>
+                <input
+                  type="text"
+                  required
+                  value={paymentRef}
+                  onChange={(e) => setPaymentRef(e.target.value)}
+                  placeholder="مثال: رقم حوالة الكريمي أو العمقي"
+                  className="input-field font-latin"
+                />
+              </div>
+
+              <div>
+                <label className="label-field">رفع صورة سند الاشتراك / ورقة الإيداع</label>
+                <label className="flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#208568]/50 bg-[#E9F5F0]/50 px-3 text-xs font-extrabold text-[#123D32] transition hover:bg-[#E9F5F0]">
+                  {uploadingReceipt ? (
+                    <span>جاري رفع السند...</span>
+                  ) : receiptUrl ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      تم إرفاق السند (اضغط للتغيير)
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="h-4 w-4 text-[#208568]" />
+                      اختر صورة سند التحويل أو الإيداع
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingReceipt}
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUploadReceipt(f);
+                    }}
+                  />
+                </label>
               </div>
             </div>
-          )}
 
-          <Button
-            type="submit"
-            variant="accent"
-            loading={submitting}
-            icon={<FileText className="h-4 w-4" />}
-          >
-            إرسال السند وإصدار فاتورة الاشتراك الشهرية فوراً
-          </Button>
-        </form>
-      )}
+            {receiptUrl && (
+              <div className="flex items-center gap-3 rounded-xl border border-[#DCE4DF] bg-[#F8FAF8] p-2.5">
+                <img
+                  src={receiptUrl}
+                  alt="معاينة سند الاشتراك"
+                  className="h-16 w-16 rounded-lg border border-[#DCE4DF] object-cover"
+                />
+                <div className="text-xs">
+                  <p className="font-extrabold text-emerald-700">✓ تم إرفاق صورة السند</p>
+                  <p className="text-[11px] text-[#616E6A]">
+                    ستُرفق الصورة مباشرة بفاتورة اشتراكك الشهرية الرسمية.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-[#EDF2EE] pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSelectedPlan(null)}
+              >
+                إلغاء
+              </Button>
+              <Button
+                type="submit"
+                variant="accent"
+                loading={submitting}
+                icon={<FileText className="h-4 w-4" />}
+              >
+                إرسال السند وإصدار فاتورة الاشتراك فوراً
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* Subscriptions & Monthly Invoices History */}
       {subs.length > 0 && (

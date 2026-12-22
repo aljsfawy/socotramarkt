@@ -6,6 +6,7 @@ import {
   Coins,
   Globe,
   Heart,
+  Home,
   Info,
   LayoutDashboard,
   LayoutGrid,
@@ -51,11 +52,14 @@ export const Header: React.FC = () => {
   const { openDrawer: openSections } = useSectionsDrawer();
 
   const localizedNavLinks = [
-    { to: '/stores', label: t('stores'), icon: Store },
-    { to: '/markets', label: t('marketsTab'), icon: TrendingUp },
-    { to: '/map', label: t('socotraMap'), icon: Satellite },
-    { to: '/app', label: t('downloadAppTab'), icon: Smartphone },
-    { to: '/about', label: t('aboutUs'), icon: Info },
+    { to: '/', label: t('home'), icon: Home, end: true },
+    { to: '/stores', label: t('stores'), icon: Store, end: false },
+    { to: '/markets', label: t('marketsTab'), icon: TrendingUp, end: false, liveDot: true },
+    { to: '/map', label: t('socotraMap'), icon: Satellite, end: false },
+    { to: '/app', label: t('downloadAppTab'), icon: Smartphone, end: false, highlight: true },
+    { to: user ? '/messages' : '/auth', label: isEn ? 'Messages' : 'المحادثات', icon: MessageCircle, end: false },
+    { to: '/search', label: t('advancedSearch'), icon: Search, end: false },
+    { to: '/about', label: t('aboutUs'), icon: Info, end: false },
   ];
   const navigate = useNavigate();
 
@@ -104,82 +108,36 @@ export const Header: React.FC = () => {
           : 'border-[#DCE4DF]/70 bg-white/90 backdrop-blur-sm'
       )}
     >
+      {/* ROW 1: Brand, Search & Primary User Actions */}
       <div className="container-market">
-        <div className="flex h-16 items-center justify-between gap-3 sm:h-[72px]">
+        <div className="flex h-14 items-center justify-between gap-2.5 sm:h-16 sm:gap-4">
           {/* Brand Logo */}
           <Link to="/" className="shrink-0 focus:outline-none">
             <BrandLogo />
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav
-            aria-label="التنقل الرئيسي"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            <button
-              type="button"
-              onClick={openSections}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#123D32] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#195344] sm:text-sm"
-            >
-              <LayoutGrid className="h-4 w-4 text-[#E9A83A]" />
-              <span>{t('allSections')}</span>
-            </button>
-            {localizedNavLinks.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    cn(
-                      'inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm',
-                      isActive
-                        ? 'bg-[#E9F5F0] text-[#123D32]'
-                        : 'text-[#252B29] hover:bg-[#F6F7F5] hover:text-[#123D32]'
-                    )
-                  }
-                >
-                  <Icon className="h-4 w-4 text-[#208568]" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
-
-          {/* Desktop Compact Search (Wide screens) */}
+          {/* Clean Search Bar (Visible on Tablets, Laptops & Desktops) */}
           <form
             onSubmit={handleQuickSearch}
-            className="hidden max-w-[230px] flex-1 items-center 2xl:flex"
+            className="hidden max-w-md flex-1 items-center md:flex"
           >
             <div className="relative w-full">
-              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#616E6A]" />
+              <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#208568]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('searchPlaceholder')}
                 aria-label={t('searchPlaceholder')}
-                className="w-full rounded-xl border border-[#DCE4DF] bg-[#F6F7F5] py-2 pr-9 pl-3 text-sm text-[#252B29] placeholder:text-[#7D8A86] transition-all focus:border-[#208568] focus:bg-white focus:ring-4 focus:ring-[#208568]/15 focus:outline-none"
+                className="h-10 w-full rounded-2xl border border-[#DCE4DF] bg-[#F6F7F5] pr-10 pl-3.5 text-sm font-medium text-[#252B29] placeholder:text-[#7D8A86] transition-all focus:border-[#208568] focus:bg-white focus:ring-4 focus:ring-[#208568]/15 focus:outline-none"
               />
             </div>
           </form>
 
           {/* Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Compact Sections Side-Panel Button on Mobile & Tablet */}
-            <button
-              type="button"
-              onClick={openSections}
-              aria-label={t('allSections')}
-              title={t('allSections')}
-              className="flex h-9 items-center gap-1 rounded-xl bg-[#123D32] px-2.5 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#195344] sm:h-10 sm:px-3 lg:hidden"
-            >
-              <LayoutGrid className="h-4 w-4 text-[#E9A83A]" />
-              <span className="hidden xs:inline sm:inline">{t('sectionsShort')}</span>
-            </button>
-
             {/* Live Currency Converter Selector */}
-            <div className="relative hidden items-center md:flex">
+            <div className="relative hidden items-center sm:flex">
               <Coins className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-[#E9A83A]" />
               <select
                 value={displayCurrency}
@@ -225,11 +183,11 @@ export const Header: React.FC = () => {
               )}
             </button>
 
-            {/* Search icon for screens below 2xl */}
+            {/* Quick Search icon on Phones */}
             <Link
               to="/search"
               aria-label="البحث المتقدم"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#252B29] transition-colors hover:border-[#208568] hover:text-[#123D32] sm:h-10 sm:w-10 2xl:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#252B29] transition-colors hover:border-[#208568] hover:text-[#123D32] md:hidden"
             >
               <Search className="h-4 w-4" />
             </Link>
@@ -410,11 +368,71 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="فتح القائمة"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#123D32] sm:h-10 sm:w-10 lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#123D32] sm:h-10 sm:w-10 sm:hidden"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ROW 2: UNIVERSAL ALWAYS-VISIBLE TABS RAIL (Shows ALL Tabs Cleanly on Phones, Tablets, Laptops & Desktops!) */}
+      <div className="border-t border-[#EDF2EE] bg-[#F8FAF8]/95">
+        <div className="container-market">
+          <nav
+            aria-label="جميع تبويبات سوق سقطرى"
+            className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto py-2"
+          >
+            {/* Prominent All 20 Categories Side-Drawer Pill */}
+            <button
+              type="button"
+              onClick={openSections}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#123D32] px-3 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#195344] active:scale-[0.98]"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 text-[#E9A83A]" />
+              <span>{t('allSections')} (20)</span>
+            </button>
+
+            {localizedNavLinks.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition-all duration-200 active:scale-[0.98]',
+                      isActive
+                        ? 'border-[#123D32] bg-[#E9F5F0] text-[#123D32] shadow-sm'
+                        : item.highlight
+                        ? 'border-[#E9A83A]/60 bg-[#FDF5E6] text-[#123D32] hover:bg-[#E9A83A]/25'
+                        : 'border-transparent bg-white/80 text-[#252B29] hover:border-[#DCE4DF] hover:bg-white hover:text-[#123D32]'
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={cn(
+                          'h-3.5 w-3.5',
+                          item.highlight
+                            ? 'text-[#B87A0B]'
+                            : isActive
+                            ? 'text-[#123D32]'
+                            : 'text-[#208568]'
+                        )}
+                      />
+                      <span>{item.label}</span>
+                      {item.liveDot && (
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
         </div>
       </div>
 

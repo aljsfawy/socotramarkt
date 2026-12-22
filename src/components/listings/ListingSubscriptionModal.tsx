@@ -51,6 +51,7 @@ export const ListingSubscriptionModal: React.FC<ListingSubscriptionModalProps> =
   const [receiptUrl, setReceiptUrl] = useState('');
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!listing) return;
@@ -100,12 +101,17 @@ export const ListingSubscriptionModal: React.FC<ListingSubscriptionModalProps> =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (!selectedPlan) {
-      toast.error('لا توجد باقات تمييز إعلانات مفعّلة حالياً');
+      const msg = 'لا توجد باقات تمييز إعلانات مفعّلة حالياً';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (selectedPlan.price_monthly > 0 && !paymentRef.trim() && !receiptUrl) {
-      toast.error('يرجى إدخال رقم الحوالة أو رفع صورة سند الإيداع لتأكيد الاشتراك');
+      const msg = 'يرجى إدخال رقم الحوالة أو رفع صورة سند الإيداع لتأكيد الاشتراك';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -132,12 +138,17 @@ export const ListingSubscriptionModal: React.FC<ListingSubscriptionModalProps> =
       );
       setPaymentRef('');
       setReceiptUrl('');
+      setFormError(null);
       onCreated(created);
     } catch (err) {
-      toast.error(
-        'تعذر إتمام الاشتراك',
-        err instanceof Error ? err.message : 'تأكد من تشغيل التحديث 016 في Supabase'
-      );
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err && 'message' in err
+          ? String((err as { message?: unknown }).message)
+          : 'تعذر إتمام الاشتراك، يرجى التحقق من تشغيل التحديث 019 في Supabase';
+      setFormError(msg);
+      toast.error('تعذر إتمام الاشتراك', msg);
     } finally {
       setSubmitting(false);
     }
@@ -161,6 +172,11 @@ export const ListingSubscriptionModal: React.FC<ListingSubscriptionModalProps> =
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {formError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">
+              ⚠️ {formError}
+            </div>
+          )}
           {/* Step 1: Choose Listing Promotion Plan */}
           <div>
             <p className="mb-2 text-xs font-black text-[#123D32]">

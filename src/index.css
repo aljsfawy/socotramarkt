@@ -46,7 +46,7 @@
   }
 
   .surface-card {
-    @apply rounded-2xl border border-[#DCE4DF] bg-white shadow-soft;
+    @apply rounded-2xl border border-[#DCE4DF]/90 bg-white shadow-[0_2px_16px_rgba(18,61,50,0.05)] transition-shadow duration-200;
   }
 
   .input-field {
@@ -163,6 +163,7 @@ html.dark .bg-white\/60 {
 
 html.dark .bg-\[\#F6F7F5\],
 html.dark .bg-\[\#F8FAF8\],
+html.dark .bg-\[\#F8FAF8\]\/95,
 html.dark .bg-\[\#F9FAF9\],
 html.dark .bg-\[\#F0F4F1\],
 html.dark .bg-\[\#EDF2EE\] {

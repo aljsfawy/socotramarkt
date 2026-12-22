@@ -196,8 +196,8 @@ VALUES (
   'mobile_app_releases',
   '{
     "app_version": "1.0.0",
-    "apk_size_mb": "9.2",
-    "android_apk_url": "",
+    "apk_size_mb": "13.4",
+    "android_apk_url": "https://github.com/aljsfawy/socotramarkt/releases/latest/download/socotra-market.apk",
     "android_play_url": "",
     "ios_appstore_url": "",
     "release_notes": "الإصدار الرسمي الأول من تطبيق سوق سقطرى للأندرويد والآيفون – تصفح سريع، خريطة سقطرى المباشرة، ستوريات المتاجر، وأسعار الصرف والذهب لحظياً.",

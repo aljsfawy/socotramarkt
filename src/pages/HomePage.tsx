@@ -12,8 +12,10 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Store as StoreIcon,
+  TrendingUp,
 } from 'lucide-react';
 import { fetchApprovedListings } from '../services/listingsService';
 import { fetchCategories, fetchRegions } from '../services/metaService';
@@ -405,6 +407,79 @@ export const HomePage: React.FC = () => {
               </span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* QUICK VISUAL GUIDE STRIP: CRYSTAL-CLEAR ENTRY FOR EVERY NEW VISITOR */}
+      <section className="container-market -mt-6 relative z-20 pb-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3.5">
+          <Link
+            to="/listings/new"
+            className="group flex items-center gap-3 rounded-2xl border border-[#E9A83A]/50 bg-white p-3.5 shadow-card transition hover:-translate-y-0.5 hover:border-[#E9A83A]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E9A83A] to-[#D48E1D] text-[#123D32] shadow-sm">
+              <PlusCircle className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black text-[#123D32] sm:text-sm">
+                {isEn ? 'Post Ad Free' : 'أضف إعلانك مجاناً'}
+              </p>
+              <p className="truncate text-[10px] font-semibold text-[#616E6A]">
+                {isEn ? 'Sell in minutes' : 'بيع أو تأجير خلال دقيقة'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/stores/new"
+            className="group flex items-center gap-3 rounded-2xl border border-[#DCE4DF] bg-white p-3.5 shadow-card transition hover:-translate-y-0.5 hover:border-[#208568]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#123D32] text-[#E9A83A] shadow-sm">
+              <StoreIcon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black text-[#123D32] sm:text-sm">
+                {isEn ? 'Open Your Store' : 'افتح متجرك أو مكتبك'}
+              </p>
+              <p className="truncate text-[10px] font-semibold text-[#616E6A]">
+                {isEn ? 'Page + Stories + QR' : 'صفحة مستقلة + ستوري + QR'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/markets"
+            className="group flex items-center gap-3 rounded-2xl border border-[#DCE4DF] bg-white p-3.5 shadow-card transition hover:-translate-y-0.5 hover:border-[#208568]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9F5F0] text-[#208568] shadow-sm">
+              <TrendingUp className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black text-[#123D32] sm:text-sm">
+                {isEn ? 'Yemen FX & Gold' : 'الصرف والذهب والفضة'}
+              </p>
+              <p className="truncate text-[10px] font-semibold text-[#616E6A]">
+                {isEn ? 'Live spot & calculator' : 'أسعار حية + حاسبة فورية'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/app"
+            className="group flex items-center gap-3 rounded-2xl border border-[#DCE4DF] bg-white p-3.5 shadow-card transition hover:-translate-y-0.5 hover:border-[#208568]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#123D32] to-[#208568] text-white shadow-sm">
+              <Smartphone className="h-5 w-5 text-[#E9A83A]" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black text-[#123D32] sm:text-sm">
+                {isEn ? 'Get Mobile App' : 'حمّل تطبيق الجوال'}
+              </p>
+              <p className="truncate text-[10px] font-semibold text-[#616E6A]">
+                {isEn ? 'Android APK & iPhone' : 'أندرويد APK وآيفون رسمي'}
+              </p>
+            </div>
+          </Link>
         </div>
       </section>
 

@@ -130,10 +130,13 @@ export const SubscriptionsAdminTab: React.FC = () => {
       );
       await loadAll();
     } catch (err) {
-      toast.error(
-        'تعذر تحديث حالة الاشتراك',
-        err instanceof Error ? err.message : undefined
-      );
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err && 'message' in err
+          ? String((err as { message?: unknown }).message)
+          : undefined;
+      toast.error('تعذر تحديث حالة الاشتراك', msg);
     } finally {
       setBusyId(null);
     }
@@ -461,6 +464,7 @@ export const SubscriptionsAdminTab: React.FC = () => {
                 onChange={(e) => setNewPlanScope(e.target.value as PlanScope)}
                 className="input-field"
               >
+                <option value="both">للمتاجر والإعلانات معاً</option>
                 <option value="store">باقة متجر / مكتب عقاري</option>
                 <option value="listing">باقة تمييز إعلان</option>
               </select>
@@ -585,6 +589,27 @@ export const SubscriptionsAdminTab: React.FC = () => {
                     }
                     className="input-field text-xs font-bold"
                   />
+                </div>
+
+                <div>
+                  <label className="label-field">تظهر هذه الباقة في:</label>
+                  <select
+                    value={d.plan_scope}
+                    onChange={(e) =>
+                      setPlanDrafts((prev) => ({
+                        ...prev,
+                        [plan.id]: {
+                          ...d,
+                          plan_scope: e.target.value as PlanScope,
+                        },
+                      }))
+                    }
+                    className="input-field text-xs font-bold"
+                  >
+                    <option value="store">باقات المتاجر والمكاتب</option>
+                    <option value="listing">باقات تمييز الإعلانات</option>
+                    <option value="both">المتاجر والإعلانات معاً</option>
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
