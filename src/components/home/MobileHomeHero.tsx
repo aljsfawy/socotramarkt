@@ -17,7 +17,6 @@ import {
   MapPin,
   Menu,
   MessageCircle,
-  Moon,
   PlusCircle,
   Satellite,
   Search,
@@ -35,7 +34,6 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
-import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
   useCurrency,
@@ -68,7 +66,6 @@ export const MobileHomeHero: React.FC<MobileHomeHeroProps> = ({
   const { user, profile, managedStores, isSuperAdmin, canModerate, signOut } = useAuth();
   const { totalCount: cartCount, openDrawer: openCart } = useCart();
   const { favoriteIds } = useFavorites();
-  const { isDark, toggleTheme } = useTheme();
   const { isEn, toggleLang, t } = useLanguage();
   const { displayCurrency, setDisplayCurrency } = useCurrency();
   const { openDrawer: openSections } = useSectionsDrawer();
@@ -514,17 +511,17 @@ export const MobileHomeHero: React.FC<MobileHomeHeroProps> = ({
               </div>
 
               <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                {/* Quick Settings: Currency, Language & Dark Mode */}
-                <div className="grid grid-cols-3 gap-2">
+                {/* Quick Settings: Currency & Language */}
+                <div className="grid grid-cols-2 gap-2">
                   <div className="relative">
-                    <Coins className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#E9A83A]" />
+                    <Coins className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#E9A83A]" />
                     <select
                       value={displayCurrency}
                       onChange={(e) =>
                         setDisplayCurrency(e.target.value as DisplayCurrencyMode)
                       }
                       aria-label="العملة"
-                      className="h-9 w-full rounded-xl border border-[#DCECE0] bg-[#F7FAF7] pr-6 pl-1 font-latin text-[11px] font-black text-[#0D5B2B]"
+                      className="h-9 w-full rounded-xl border border-[#DCECE0] bg-[#F7FAF7] pr-7 pl-2 font-latin text-[11px] font-black text-[#0D5B2B]"
                     >
                       <option value="original">{isEn ? 'Auto' : 'تلقائي'}</option>
                       <option value="YER">YER</option>
@@ -536,22 +533,10 @@ export const MobileHomeHero: React.FC<MobileHomeHeroProps> = ({
                   <button
                     type="button"
                     onClick={toggleLang}
-                    className="flex h-9 items-center justify-center gap-1 rounded-xl border border-[#DCECE0] bg-[#F7FAF7] text-xs font-black text-[#0D5B2B]"
+                    className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#DCECE0] bg-[#F7FAF7] text-xs font-black text-[#0D5B2B]"
                   >
                     <Globe className="h-3.5 w-3.5 text-[#1E8E3E]" />
-                    {isEn ? 'عربي' : 'EN'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={toggleTheme}
-                    className="flex h-9 items-center justify-center gap-1 rounded-xl border border-[#DCECE0] bg-[#F7FAF7] text-xs font-black text-[#0D5B2B]"
-                  >
-                    {isDark ? (
-                      <Sun className="h-4 w-4 text-[#E9A83A]" />
-                    ) : (
-                      <Moon className="h-4 w-4 text-[#0D5B2B]" />
-                    )}
-                    {isDark ? 'نهاري' : 'ليلي'}
+                    {isEn ? 'اللغة العربية' : 'English (EN)'}
                   </button>
                 </div>
 

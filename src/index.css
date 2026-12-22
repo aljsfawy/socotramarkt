@@ -14,6 +14,7 @@
   }
 
   html {
+    color-scheme: light;
     font-family: 'Tajawal', 'Inter', system-ui, sans-serif;
     scroll-behavior: smooth;
     overflow-x: clip;
@@ -144,109 +145,4 @@
   .skeleton-shimmer {
     animation: none;
   }
-}
-
-/* ============================================================================
- * SOCOTRA MARKET – LUXURY EMERALD DARK MODE
- * Clean, high-contrast overrides across all cards, headers, forms & drawers
- * ============================================================================ */
-html.dark {
-  color-scheme: dark;
-  --color-bg: #0B1613;
-  --color-surface: #12231E;
-  --color-text: #E9F1ED;
-  --color-border: #213C34;
-}
-
-html.dark body {
-  background-color: #0B1613;
-  color: #E9F1ED;
-}
-
-html.dark .surface-card,
-html.dark .bg-white,
-html.dark .bg-white\/95,
-html.dark .bg-white\/90,
-html.dark .bg-white\/60 {
-  background-color: #12231E !important;
-  border-color: #213C34 !important;
-  color: #E9F1ED;
-}
-
-html.dark .bg-\[\#F6F7F5\],
-html.dark .bg-\[\#F5F9F5\],
-html.dark .bg-\[\#F7FAF7\],
-html.dark .bg-\[\#F8FAF8\],
-html.dark .bg-\[\#F8FAF8\]\/95,
-html.dark .bg-\[\#F9FAF9\],
-html.dark .bg-\[\#F0F4F1\],
-html.dark .bg-\[\#EDF2EE\] {
-  background-color: #172C26 !important;
-}
-
-html.dark .bg-\[\#E9F5F0\],
-html.dark .bg-\[\#E9F5F0\]\/70,
-html.dark .bg-\[\#E5FAD2\],
-html.dark .bg-\[\#EEFAEF\] {
-  background-color: #1B3B31 !important;
-}
-
-html.dark .bg-\[\#FDF5E6\] {
-  background-color: #2B2414 !important;
-}
-
-html.dark .border-\[\#DCE4DF\],
-html.dark .border-\[\#DCE4DF\]\/70,
-html.dark .border-\[\#E5ECE8\],
-html.dark .border-\[\#E6EDE9\],
-html.dark .border-\[\#EDF2EE\],
-html.dark .divide-\[\#F0F4F1\] > :not([hidden]) ~ :not([hidden]) {
-  border-color: #223D35 !important;
-}
-
-html.dark .text-\[\#123D32\],
-html.dark .section-heading,
-html.dark .label-field {
-  color: #EAF4EF !important;
-}
-
-html.dark .text-\[\#252B29\] {
-  color: #DCE7E2 !important;
-}
-
-html.dark .text-\[\#616E6A\],
-html.dark .text-\[\#7D8A86\] {
-  color: #9EB5AC !important;
-}
-
-html.dark .text-\[\#208568\] {
-  color: #4AD0A5 !important;
-}
-
-html.dark .input-field,
-html.dark input,
-html.dark select,
-html.dark textarea {
-  background-color: #172C26 !important;
-  border-color: #27473E !important;
-  color: #EAF4EF !important;
-}
-
-html.dark .input-field::placeholder,
-html.dark input::placeholder,
-html.dark textarea::placeholder {
-  color: #7FA095 !important;
-}
-
-html.dark .skeleton-shimmer {
-  background: linear-gradient(90deg, #162B25 25%, #1E3830 50%, #162B25 75%);
-  background-size: 200% 100%;
-}
-
-html.dark ::-webkit-scrollbar-track {
-  background: #0B1613;
-}
-
-html.dark ::-webkit-scrollbar-thumb {
-  background: #27473E;
 }

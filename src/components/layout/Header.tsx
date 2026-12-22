@@ -13,7 +13,6 @@ import {
   LogOut,
   Menu,
   MessageCircle,
-  Moon,
   PlusCircle,
   Satellite,
   Search,
@@ -21,7 +20,6 @@ import {
   ShoppingCart,
   Smartphone,
   Store,
-  Sun,
   TrendingUp,
   User as UserIcon,
   X,
@@ -29,7 +27,6 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { useCart } from '../../contexts/CartContext';
-import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
   useCurrency,
@@ -46,7 +43,6 @@ export const Header: React.FC = () => {
   const { user, profile, managedStores, isSuperAdmin, canModerate, signOut } = useAuth();
   const { favoriteIds } = useFavorites();
   const { totalCount: cartCount, openDrawer: openCart } = useCart();
-  const { isDark, toggleTheme } = useTheme();
   const { isEn, toggleLang, t } = useLanguage();
   const { displayCurrency, setDisplayCurrency } = useCurrency();
   const { openDrawer: openSections } = useSectionsDrawer();
@@ -168,21 +164,6 @@ export const Header: React.FC = () => {
             >
               <Globe className="h-3.5 w-3.5 text-[#208568]" />
               <span>{isEn ? 'عربي' : 'EN'}</span>
-            </button>
-
-            {/* Dark / Light Mode Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'التبديل للوضع النهاري' : 'التبديل للوضع الليلي'}
-              title={isDark ? 'الوضع النهاري' : 'الوضع الليلي'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#252B29] transition-colors hover:border-[#208568] hover:text-[#123D32] sm:h-10 sm:w-10"
-            >
-              {isDark ? (
-                <Sun className="h-4 w-4 text-[#E9A83A]" />
-              ) : (
-                <Moon className="h-4 w-4 text-[#123D32]" />
-              )}
             </button>
 
             {/* Quick Search icon on Phones */}
