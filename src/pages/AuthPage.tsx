@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Bell,
@@ -128,10 +128,13 @@ export const AuthPage: React.FC = () => {
   const [resending, setResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
 
+  const handledAutoRedirectRef = useRef(false);
+
   // Auto-route logged-in users (especially after Google OAuth or email verification):
   // Platform Manager / Moderator -> /admin automatically; regular users -> redirectTo (/dashboard)
   useEffect(() => {
-    if (authLoading || !user || !profile) return;
+    if (authLoading || !user || !profile || handledAutoRedirectRef.current) return;
+    handledAutoRedirectRef.current = true;
     if (justVerified) {
       toast.success(
         'تم تأكيد بريدك الإلكتروني بنجاح!',

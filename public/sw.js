@@ -1,5 +1,5 @@
 // Socotra Market Lightweight PWA Service Worker (Network-First + Push Notifications)
-const CACHE_NAME = 'socotra-market-shell-v3';
+const CACHE_NAME = 'socotra-market-shell-v4';
 const SHELL_ASSETS = [
   '/',
   '/socotra-logo.jpg',
