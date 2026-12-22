@@ -101,7 +101,7 @@ export const SocotraPulseBar: React.FC = () => {
   }, []);
 
   return (
-    <div className="border-b border-[#1E5949] bg-[#0D2B23] text-white">
+    <div className="border-b border-[#1E8E3E]/40 bg-gradient-to-l from-[#094722] via-[#0E5E2F] to-[#147838] text-white">
       <div className="container-market">
         <div className="no-scrollbar flex flex-nowrap items-center justify-between gap-4 overflow-x-auto py-1.5 text-[11px] font-bold">
           {/* Live Indicator */}

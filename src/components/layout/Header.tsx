@@ -104,10 +104,12 @@ export const Header: React.FC = () => {
       className={cn(
         'sticky top-0 z-40 w-full border-b transition-all duration-200',
         scrolled
-          ? 'border-[#DCE4DF] bg-white/95 shadow-soft backdrop-blur-md'
-          : 'border-[#DCE4DF]/70 bg-white/90 backdrop-blur-sm'
+          ? 'border-[#DCEAE0] bg-white/95 shadow-[0_8px_24px_rgba(15,23,42,0.06)] backdrop-blur-md'
+          : 'border-[#E3EFE7] bg-white/95 backdrop-blur-sm'
       )}
     >
+      {/* Signature Top Socotra Emerald-Lime Ribbon */}
+      <div className="h-1 w-full bg-gradient-to-l from-[#0B5D28] via-[#2EA93F] to-[#8DD558]" />
       {/* ROW 1: Brand, Search & Primary User Actions */}
       <div className="container-market">
         <div className="flex h-14 items-center justify-between gap-2.5 sm:h-16 sm:gap-4">
@@ -376,20 +378,20 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* ROW 2: UNIVERSAL ALWAYS-VISIBLE TABS RAIL (Shows ALL Tabs Cleanly on Phones, Tablets, Laptops & Desktops!) */}
-      <div className="border-t border-[#EDF2EE] bg-[#F8FAF8]/95">
+      {/* ROW 2: UNIVERSAL ALWAYS-VISIBLE TABS RAIL (Signature Pill Style Across All Screen Sizes) */}
+      <div className="border-t border-[#E8F2EB] bg-[#F5FAF6]/95">
         <div className="container-market">
           <nav
             aria-label="جميع تبويبات سوق سقطرى"
             className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto py-2"
           >
-            {/* Prominent All 20 Categories Side-Drawer Pill */}
+            {/* Prominent All 20 Categories Glossy Emerald Pill */}
             <button
               type="button"
               onClick={openSections}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#123D32] px-3 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#195344] active:scale-[0.98]"
+              className="socotra-pill-green inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-black text-white transition hover:brightness-105 active:scale-[0.97]"
             >
-              <LayoutGrid className="h-3.5 w-3.5 text-[#E9A83A]" />
+              <LayoutGrid className="h-3.5 w-3.5 text-[#D8FDE0]" />
               <span>{t('allSections')} (20)</span>
             </button>
 
@@ -402,12 +404,12 @@ export const Header: React.FC = () => {
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition-all duration-200 active:scale-[0.98]',
+                      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-all duration-200 active:scale-[0.97]',
                       isActive
-                        ? 'border-[#123D32] bg-[#E9F5F0] text-[#123D32] shadow-sm'
+                        ? 'socotra-pill-selected text-[#0D5B2B] shadow-xs'
                         : item.highlight
-                        ? 'border-[#E9A83A]/60 bg-[#FDF5E6] text-[#123D32] hover:bg-[#E9A83A]/25'
-                        : 'border-transparent bg-white/80 text-[#252B29] hover:border-[#DCE4DF] hover:bg-white hover:text-[#123D32]'
+                        ? 'border-[#E9A83A]/70 bg-[#FFF8E6] text-[#8E5904] hover:bg-[#FCEEC5]'
+                        : 'border-[#E2EEE5] bg-white text-[#1D3228] hover:border-[#6BC644] hover:bg-[#EEFAEF] hover:text-[#0D5B2B]'
                     )
                   }
                 >
@@ -419,13 +421,13 @@ export const Header: React.FC = () => {
                           item.highlight
                             ? 'text-[#B87A0B]'
                             : isActive
-                            ? 'text-[#123D32]'
-                            : 'text-[#208568]'
+                            ? 'text-[#0E6E32]'
+                            : 'text-[#1E8E3E]'
                         )}
                       />
                       <span>{item.label}</span>
                       {item.liveDot && (
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22C55E]" />
                       )}
                     </>
                   )}

@@ -34,7 +34,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useSectionsDrawer } from '../components/layout/SectionsDrawer';
 import type { Category, Listing, Region, SectionType, Store, StoreDeal, StoreStory } from '../types/database';
 import { SECTIONS_META } from '../lib/constants';
-import { SECTION_VISUALS } from '../lib/sectionVisuals';
+import { SECTION_VISUALS, SOCOTRA_SECTIONS_BANNER } from '../lib/sectionVisuals';
 import { Button } from '../components/ui/Button';
 import { ListingCard } from '../components/listings/ListingCard';
 import { PropertyCard } from '../components/listings/PropertyCard';
@@ -227,39 +227,33 @@ export const HomePage: React.FC = () => {
 
   return (
     <PageTransition>
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-[#123D32] text-white">
-        {/* Socotra Nature Inspired Layered Background Artwork */}
+      {/* SIGNATURE SUNLIT SOCOTRA SCENIC HERO SECTION */}
+      <section className="relative overflow-hidden bg-[#0C5629] text-white">
+        {/* Real Scenic Dragon's Blood Tree & Turquoise Socotra Coastline Backdrop */}
         <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-32 -left-24 h-[440px] w-[440px] rounded-full bg-[#208568]/35 blur-3xl" />
-          <div className="absolute -bottom-24 right-1/4 h-[360px] w-[360px] rounded-full bg-[#E9A83A]/15 blur-3xl" />
-          {/* Subtle Socotra Mountain & Dragon's Blood Tree SVG Horizon */}
-          <svg
-            viewBox="0 0 1440 320"
-            preserveAspectRatio="none"
-            className="absolute bottom-0 left-0 h-32 w-full opacity-20 sm:h-44"
-            aria-hidden="true"
-          >
-            <path
-              fill="#208568"
-              d="M0,256L60,240C120,224,240,192,360,181.3C480,171,600,181,720,202.7C840,224,960,256,1080,245.3C1200,235,1320,181,1380,154.7L1440,128L1440,320L0,320Z"
-            />
-            <path
-              fill="#0B2921"
-              d="M0,288L80,277.3C160,267,320,245,480,245.3C640,245,800,267,960,261.3C1120,256,1280,224,1360,208L1440,192L1440,320L0,320Z"
-            />
-          </svg>
+          <img
+            src={SOCOTRA_SECTIONS_BANNER}
+            alt="جزيرة سقطرى وشجرة دم الأخوين"
+            className="h-full w-full object-cover object-[20%_35%]"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(8,66,32,0.58) 0%, rgba(11,84,40,0.68) 55%, rgba(8,54,28,0.82) 100%)',
+            }}
+          />
         </div>
 
-        <div className="container-market relative z-10 py-14 sm:py-20 lg:py-24">
+        <div className="container-market relative z-10 pt-10 pb-16 sm:pt-16 sm:pb-22 lg:pt-20 lg:pb-24">
           <div className="mx-auto max-w-4xl text-center">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.28, ease: MARKET_EASE }}
-              className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-bold text-[#E9A83A] backdrop-blur-sm sm:text-sm"
+              className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-extrabold text-[#FFF3C4] shadow-sm backdrop-blur-md sm:text-sm"
             >
-              <MapPin className="h-4 w-4" />
+              <MapPin className="h-4 w-4 text-[#E9A83A]" />
               <span>{isEn ? t('heroBadge') : homeContent.hero_badge}</span>
             </motion.div>
 
@@ -267,10 +261,10 @@ export const HomePage: React.FC = () => {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.32, delay: 0.06, ease: MARKET_EASE }}
-              className="text-3xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-[54px]"
+              className="text-3xl font-black leading-tight tracking-tight text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.35)] sm:text-5xl lg:text-[54px]"
             >
               {isEn ? t('heroTitleMain') : homeContent.hero_title_main}{' '}
-              <span className="text-[#E9A83A]">
+              <span className="text-[#FFE07D]">
                 {isEn ? t('heroTitleAccent') : homeContent.hero_title_accent}
               </span>
             </motion.h1>
@@ -279,22 +273,22 @@ export const HomePage: React.FC = () => {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.32, delay: 0.12, ease: MARKET_EASE }}
-              className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg"
+              className="mx-auto mt-3.5 max-w-2xl text-sm font-semibold leading-relaxed text-white/90 sm:text-lg"
             >
               {isEn ? t('heroSubtitle') : homeContent.hero_subtitle}
             </motion.p>
 
-            {/* Hero Search Card */}
+            {/* Floating Signature Luxury Search Pill Card */}
             <motion.form
               onSubmit={handleHeroSearch}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.34, delay: 0.18, ease: MARKET_EASE }}
-              className="mt-8 rounded-2xl border border-white/15 bg-white p-2.5 text-[#252B29] shadow-elevated sm:p-3"
+              className="mt-7 rounded-[26px] border-2 border-white/60 bg-white/95 p-2.5 text-[#162720] shadow-[0_20px_48px_rgba(7,35,19,0.28)] backdrop-blur-md sm:p-3"
             >
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
                 <div className="relative md:col-span-5">
-                  <Search className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#208568]" />
+                  <Search className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#1E8E3E]" />
                   <input
                     type="text"
                     value={query}
@@ -302,7 +296,7 @@ export const HomePage: React.FC = () => {
                     placeholder={
                       isEn ? t('searchPlaceholder') : homeContent.hero_search_placeholder
                     }
-                    className="h-12 w-full rounded-xl border border-[#DCE4DF] bg-[#F6F7F5] pr-11 pl-4 text-sm font-medium text-[#252B29] placeholder:text-[#7D8A86] focus:border-[#208568] focus:bg-white focus:outline-none"
+                    className="h-12 w-full rounded-2xl border border-[#DCEAE0] bg-[#F7FAF7] pr-11 pl-4 text-sm font-semibold text-[#162720] placeholder:text-[#7B8B84] focus:border-[#1E8E3E] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -313,7 +307,7 @@ export const HomePage: React.FC = () => {
                       setSelectedSection(e.target.value as SectionType | '')
                     }
                     aria-label="اختر القسم"
-                    className="h-12 w-full rounded-xl border border-[#DCE4DF] bg-[#F6F7F5] px-3.5 text-sm font-semibold text-[#252B29] focus:border-[#208568] focus:bg-white focus:outline-none"
+                    className="h-12 w-full rounded-2xl border border-[#DCEAE0] bg-[#F7FAF7] px-3.5 text-sm font-bold text-[#162720] focus:border-[#1E8E3E] focus:bg-white focus:outline-none"
                   >
                     <option value="">
                       {t('allSections')} ({activeSectionKeys.length})
@@ -331,7 +325,7 @@ export const HomePage: React.FC = () => {
                     value={selectedRegion}
                     onChange={(e) => setSelectedRegion(e.target.value)}
                     aria-label="اختر المنطقة"
-                    className="h-12 w-full rounded-xl border border-[#DCE4DF] bg-[#F6F7F5] px-3.5 text-sm font-semibold text-[#252B29] focus:border-[#208568] focus:bg-white focus:outline-none"
+                    className="h-12 w-full rounded-2xl border border-[#DCEAE0] bg-[#F7FAF7] px-3.5 text-sm font-bold text-[#162720] focus:border-[#1E8E3E] focus:bg-white focus:outline-none"
                   >
                     <option value="">{t('allRegions')}</option>
                     {regions.map((reg) => (
@@ -346,7 +340,7 @@ export const HomePage: React.FC = () => {
                   <Button
                     type="submit"
                     variant="primary"
-                    className="h-12 w-full text-sm font-bold"
+                    className="h-12 w-full rounded-2xl text-sm font-black"
                     icon={<Search className="h-4 w-4" />}
                   >
                     {t('heroSearchBtn')}
@@ -360,7 +354,7 @@ export const HomePage: React.FC = () => {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.24, ease: MARKET_EASE }}
-              className="mt-6 flex flex-wrap items-center justify-center gap-3"
+              className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3"
             >
               <Link to="/listings/new">
                 <Button
@@ -371,43 +365,55 @@ export const HomePage: React.FC = () => {
                   {isEn ? t('addListing') : homeContent.hero_cta_add}
                 </Button>
               </Link>
-              <Link to="/search">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="border border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                >
-                  {isEn ? t('browseAll') : homeContent.hero_cta_browse}
-                </Button>
-              </Link>
+              <button
+                type="button"
+                onClick={openSectionsDrawer}
+                className="socotra-pill-green inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-3 text-sm font-black text-white transition hover:brightness-110 active:scale-[0.98]"
+              >
+                <LayoutGrid className="h-5 w-5 text-[#D8FDE0]" />
+                {isEn ? 'All 20 Sections' : 'جميع الأقسام (20)'}
+              </button>
               <Link to="/map">
                 <Button
                   variant="ghost"
                   size="lg"
-                  className="border border-[#E9A83A]/50 bg-[#0D2B23]/60 text-[#FDF5E6] hover:bg-[#0D2B23]/90 hover:text-white"
-                  icon={<Satellite className="h-5 w-5 text-[#E9A83A]" />}
+                  className="rounded-full border border-white/35 bg-[#083B1E]/60 text-white backdrop-blur-md hover:bg-[#083B1E]/85 hover:text-white"
+                  icon={<Satellite className="h-5 w-5 text-[#FFE07D]" />}
                 >
                   {t('liveSatelliteMap')}
                 </Button>
               </Link>
             </motion.div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-white/75 sm:text-sm">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-5 text-xs font-bold text-white/90 sm:text-sm">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#E9A83A]" />
+                <ShieldCheck className="h-4 w-4 text-[#FFE07D]" />
                 إعلانات مراجَعة ومعتمدة
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#E9A83A]" />
+                <MapPin className="h-4 w-4 text-[#FFE07D]" />
                 تغطية شاملة لمناطق سقطرى ({regions.length || 12} منطقة)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[#E9A83A]" />
+                <Sparkles className="h-4 w-4 text-[#FFE07D]" />
                 دعم الريال اليمني والسعودي والدرهم والدولار
               </span>
             </div>
           </div>
         </div>
+
+        {/* Signature Smooth Convex Pearl Wave Divider into Content */}
+        <svg
+          viewBox="0 0 1440 54"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute -bottom-[1px] left-0 h-8 w-full sm:h-12"
+          aria-hidden="true"
+        >
+          <path
+            d="M0,54 L0,28 Q720,-22 1440,28 L1440,54 Z"
+            fill="var(--color-bg)"
+          />
+        </svg>
       </section>
 
       {/* QUICK VISUAL GUIDE STRIP: CRYSTAL-CLEAR ENTRY FOR EVERY NEW VISITOR */}
@@ -491,20 +497,20 @@ export const HomePage: React.FC = () => {
         featuredListings={featured}
       />
 
-      {/* ALL 20 MARKETPLACE SECTIONS UNIFIED TOGETHER IN ONE CLEAN COMPACT STRIP */}
+      {/* ALL 20 MARKETPLACE SECTIONS UNIFIED TOGETHER IN SIGNATURE SOCOTRA STYLE */}
       <section className="container-market py-8 sm:py-10">
         <RevealOnScroll>
-          <div className="rounded-3xl border border-[#DCE4DF] bg-white p-4 shadow-soft sm:p-5">
+          <div className="rounded-[28px] border border-[#DFECE2] bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,0.06)] sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#123D32] text-[#E9A83A] shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="socotra-pill-green flex h-11 w-11 items-center justify-center rounded-2xl text-white">
                   <LayoutGrid className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-[#123D32] sm:text-lg">
+                  <h2 className="text-base font-black text-[#0D5229] sm:text-lg">
                     {t('allSectionsTitle')} ({activeSectionKeys.length})
                   </h2>
-                  <p className="text-[11px] font-medium text-[#616E6A]">
+                  <p className="text-[11px] font-semibold text-[#616E6A]">
                     {t('allSectionsSub')}
                   </p>
                 </div>
@@ -514,14 +520,14 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={openSectionsDrawer}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#123D32] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#195344]"
+                  className="socotra-pill-green inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black text-white transition hover:brightness-105 active:scale-[0.98]"
                 >
-                  <LayoutGrid className="h-3.5 w-3.5 text-[#E9A83A]" />
+                  <LayoutGrid className="h-3.5 w-3.5 text-[#D8FDE0]" />
                   {t('openSideMenu')}
                 </button>
                 <Link
                   to="/search"
-                  className="hidden items-center gap-1 rounded-xl border border-[#DCE4DF] px-3 py-2 text-xs font-bold text-[#208568] transition hover:border-[#208568] hover:text-[#123D32] sm:inline-flex"
+                  className="hidden items-center gap-1 rounded-full border border-[#D8E8DD] bg-[#F7FAF7] px-3.5 py-2 text-xs font-extrabold text-[#0E6A30] transition hover:border-[#22A047] hover:bg-[#EEFAEF] sm:inline-flex"
                 >
                   {t('advancedSearch')}
                   <ArrowLeft className="h-3.5 w-3.5" />

@@ -4,13 +4,13 @@
 
 @layer base {
   :root {
-    --color-primary: #123D32;
-    --color-secondary: #208568;
+    --color-primary: #0D622F;
+    --color-secondary: #1E8E3E;
     --color-accent: #E9A83A;
-    --color-bg: #F6F7F5;
+    --color-bg: #F5F9F5;
     --color-surface: #FFFFFF;
-    --color-text: #252B29;
-    --color-border: #DCE4DF;
+    --color-text: #162720;
+    --color-border: #E2EDE5;
   }
 
   html {
@@ -35,7 +35,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #208568;
+    outline: 2px solid #1E8E3E;
     outline-offset: 2px;
   }
 }
@@ -46,19 +46,31 @@
   }
 
   .surface-card {
-    @apply rounded-2xl border border-[#DCE4DF]/90 bg-white shadow-[0_2px_16px_rgba(18,61,50,0.05)] transition-shadow duration-200;
+    @apply rounded-[24px] border border-[#E3EFE7] bg-white shadow-[0_6px_22px_rgba(15,23,42,0.055)] transition-all duration-200;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-[#DCE4DF] bg-white px-3.5 py-2.5 text-sm text-[#252B29] placeholder:text-[#7D8A86] transition-all duration-200 focus:border-[#208568] focus:ring-4 focus:ring-[#208568]/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F6F7F5];
+    @apply w-full rounded-2xl border border-[#DCEAE0] bg-[#F7FAF7] px-3.5 py-2.5 text-sm text-[#162720] placeholder:text-[#7B8B84] transition-all duration-200 focus:border-[#1E8E3E] focus:bg-white focus:ring-4 focus:ring-[#22A047]/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F2F6F3];
   }
 
   .label-field {
-    @apply mb-1 block text-xs font-bold text-[#123D32];
+    @apply mb-1.5 block text-xs font-extrabold text-[#0E5B2D];
   }
 
   .section-heading {
-    @apply text-xl font-extrabold tracking-tight text-[#123D32] sm:text-2xl lg:text-3xl;
+    @apply text-xl font-black tracking-tight text-[#0D4F28] sm:text-2xl lg:text-3xl;
+  }
+
+  /* Signature Socotra Glossy Emerald Pill (Matches Official App Mockup) */
+  .socotra-pill-green {
+    background: linear-gradient(135deg, #2EA93F 0%, #157F37 52%, #0B5D28 100%);
+    box-shadow: 0 10px 24px rgba(16, 115, 53, 0.28);
+  }
+
+  /* Signature Fresh Lime-Mint Active Selection Surface */
+  .socotra-pill-selected {
+    background: linear-gradient(90deg, #DCF8C6 0%, #E9FCD6 52%, #CBF0A3 100%);
+    border-color: #6BC644;
   }
 }
 
@@ -162,6 +174,8 @@ html.dark .bg-white\/60 {
 }
 
 html.dark .bg-\[\#F6F7F5\],
+html.dark .bg-\[\#F5F9F5\],
+html.dark .bg-\[\#F7FAF7\],
 html.dark .bg-\[\#F8FAF8\],
 html.dark .bg-\[\#F8FAF8\]\/95,
 html.dark .bg-\[\#F9FAF9\],
@@ -171,7 +185,9 @@ html.dark .bg-\[\#EDF2EE\] {
 }
 
 html.dark .bg-\[\#E9F5F0\],
-html.dark .bg-\[\#E9F5F0\]\/70 {
+html.dark .bg-\[\#E9F5F0\]\/70,
+html.dark .bg-\[\#E5FAD2\],
+html.dark .bg-\[\#EEFAEF\] {
   background-color: #1B3B31 !important;
 }
 

@@ -10,8 +10,20 @@ export const Footer: React.FC = () => {
   const { openDrawer: openSections } = useSectionsDrawer();
 
   return (
-    <footer className="mt-16 border-t border-[#1C5446] bg-[#123D32] pb-20 text-white lg:pb-0">
-      <div className="container-market py-12">
+    <footer className="relative mt-16 overflow-hidden bg-gradient-to-b from-[#0C5A2B] via-[#094722] to-[#073319] pb-20 text-white lg:pb-0">
+      {/* Signature Organic Curved Wave Top Divider */}
+      <svg
+        viewBox="0 0 1440 54"
+        preserveAspectRatio="none"
+        className="pointer-events-none block h-8 w-full sm:h-11"
+        aria-hidden="true"
+      >
+        <path
+          d="M0,0 L1440,0 L1440,18 Q720,66 0,18 Z"
+          fill="var(--color-bg)"
+        />
+      </svg>
+      <div className="container-market py-11">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand & About */}
           <div className="space-y-4">

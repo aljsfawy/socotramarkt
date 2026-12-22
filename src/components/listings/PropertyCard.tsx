@@ -64,7 +64,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
       whileHover={{ y: -4 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-2xl border border-[#DCE4DF] bg-white shadow-soft transition-shadow duration-300 hover:border-[#208568]/45 hover:shadow-card-hover',
+        'group relative flex flex-col overflow-hidden rounded-[24px] border border-[#E2EFE6] bg-white shadow-[0_6px_20px_rgba(15,23,42,0.055)] transition-all duration-300 hover:border-[#6BC644] hover:shadow-[0_14px_32px_rgba(16,115,53,0.14)]',
         className
       )}
     >
@@ -149,19 +149,19 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           </button>
 
           {/* Price overlay pill with automatic equivalent */}
-          <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-sm">
+          <div className="absolute bottom-3 right-3 rounded-2xl border border-[#DCF2DF] bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-sm">
             <div>
-              <span className="font-latin text-base font-extrabold text-[#123D32]">
+              <span className="font-latin text-base font-black text-[#0D5B2B]">
                 {priceDisplay.primary}
               </span>
               {prop?.rent_period && (
-                <span className="mr-1 text-xs font-bold text-[#208568]">
+                <span className="mr-1 text-xs font-bold text-[#1E8E3E]">
                   / {RENT_PERIOD_LABELS[prop.rent_period].replace('إيجار ', '')}
                 </span>
               )}
             </div>
             {priceDisplay.secondary && (
-              <p className="font-latin text-[10px] font-bold text-[#208568]">
+              <p className="font-latin text-[10px] font-bold text-[#1E8E3E]">
                 {priceDisplay.secondary}
               </p>
             )}

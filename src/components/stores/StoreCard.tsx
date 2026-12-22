@@ -27,16 +27,16 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store, className }) => {
       whileHover={{ y: -4 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group overflow-hidden rounded-2xl border bg-white shadow-soft transition-shadow duration-300 hover:shadow-card-hover',
+        'group overflow-hidden rounded-[24px] border bg-white shadow-[0_6px_20px_rgba(15,23,42,0.055)] transition-all duration-300 hover:shadow-[0_14px_32px_rgba(16,115,53,0.14)]',
         store.is_featured
           ? 'border-[#E9A83A] ring-2 ring-[#E9A83A]/25 hover:border-[#E9A83A]'
-          : 'border-[#DCE4DF] hover:border-[#208568]/50',
+          : 'border-[#E2EFE6] hover:border-[#6BC644]',
         className
       )}
     >
       <Link to={`/store/${store.slug}`} className="flex h-full flex-col">
         {/* Cover Banner */}
-        <div className="relative h-32 w-full overflow-hidden bg-gradient-to-l from-[#123D32] to-[#208568]">
+        <div className="relative h-32 w-full overflow-hidden bg-gradient-to-l from-[#0B5D28] via-[#157F37] to-[#2EA93F]">
           {store.cover_url && (
             <img
               src={store.cover_url}

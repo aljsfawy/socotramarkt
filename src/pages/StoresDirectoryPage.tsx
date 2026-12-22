@@ -127,18 +127,30 @@ export const StoresDirectoryPage: React.FC = () => {
 
   return (
     <PageTransition className="container-market py-8">
-      {/* Hero Banner */}
-      <div className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-l from-[#123D32] via-[#175142] to-[#208568] p-7 text-white shadow-card sm:p-10">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+      {/* Signature Scenic Socotra Stores Banner */}
+      <div className="relative mb-8 overflow-hidden rounded-[28px] bg-[#0B5D28] text-white shadow-[0_14px_34px_rgba(16,115,53,0.22)]">
+        <img
+          src="/sections/socotra-banner.jpg"
+          alt="دليل متاجر سقطرى"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[20%_35%] opacity-35"
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(125deg, rgba(11,93,40,0.92) 0%, rgba(21,127,55,0.82) 55%, rgba(46,169,63,0.72) 100%)',
+          }}
+        />
+        <div className="relative z-10 flex flex-col justify-between gap-6 p-7 sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-[#E9A83A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1 text-xs font-extrabold text-[#FFE07D] backdrop-blur-sm">
               <StoreIcon className="h-3.5 w-3.5" />
               دليل المتاجر والمكاتب العقارية في سقطرى
             </span>
             <h1 className="mt-3 text-2xl font-black sm:text-4xl">
               متاجر ومكاتب موثوقة في جزيرة سقطرى
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-white/80">
+            <p className="mt-2 text-sm font-medium leading-relaxed text-white/90">
               تصفّح المتاجر التجارية، التجار المحترفين، والمكاتب العقارية المعتمدة،
               وتابع متاجرك المفضلة وتواصل معها مباشرة.
             </p>
@@ -153,7 +165,7 @@ export const StoresDirectoryPage: React.FC = () => {
               <Button
                 variant="ghost"
                 size="lg"
-                className="border border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                className="rounded-full border border-white/35 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 hover:text-white"
                 icon={<Building2 className="h-4 w-4" />}
               >
                 سجّل مكتبك العقاري

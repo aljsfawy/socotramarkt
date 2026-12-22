@@ -39,16 +39,16 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className="flex flex-col leading-tight">
           <span
             className={cn(
-              'text-base font-extrabold tracking-tight sm:text-lg',
-              inverted ? 'text-white' : 'text-[#123D32]'
+              'text-base font-black tracking-tight sm:text-lg',
+              inverted ? 'text-white' : 'text-[#0D622F]'
             )}
           >
             {identity.name_ar}
           </span>
           <span
             className={cn(
-              'font-latin text-[10px] font-semibold tracking-wider uppercase sm:text-[11px]',
-              inverted ? 'text-[#E9A83A]' : 'text-[#208568]'
+              'font-latin text-[10px] font-bold tracking-wider uppercase sm:text-[11px]',
+              inverted ? 'text-[#FFE07D]' : 'text-[#1E8E3E]'
             )}
           >
             {identity.name_en}

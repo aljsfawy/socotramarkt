@@ -60,7 +60,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
       whileHover={{ y: -4 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-2xl border border-[#DCE4DF] bg-white shadow-soft transition-shadow duration-300 hover:border-[#208568]/40 hover:shadow-card-hover',
+        'group relative flex flex-col overflow-hidden rounded-[24px] border border-[#E2EFE6] bg-white shadow-[0_6px_20px_rgba(15,23,42,0.055)] transition-all duration-300 hover:border-[#6BC644] hover:shadow-[0_14px_32px_rgba(16,115,53,0.14)]',
         className
       )}
     >
@@ -186,29 +186,29 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           {/* Price Row with Automatic Equivalent Currency */}
           <div className="mb-1.5 flex items-start justify-between gap-2">
             <div>
-              <p className="font-latin text-lg font-extrabold leading-tight text-[#123D32]">
+              <p className="font-latin text-lg font-black leading-tight text-[#0D5B2B]">
                 {priceDisplay.primary}
                 {listing.property_details?.rent_period && (
-                  <span className="mr-1 font-sans text-xs font-semibold text-[#208568]">
+                  <span className="mr-1 font-sans text-xs font-bold text-[#1E8E3E]">
                     / {RENT_PERIOD_LABELS[listing.property_details.rent_period].replace('إيجار ', '')}
                   </span>
                 )}
               </p>
               {priceDisplay.secondary && (
-                <p className="mt-0.5 font-latin text-[11px] font-bold text-[#208568]">
+                <p className="mt-0.5 font-latin text-[11px] font-bold text-[#1E8E3E]">
                   {priceDisplay.secondary}
                 </p>
               )}
             </div>
             {listing.condition && (
-              <span className="shrink-0 rounded-md bg-[#F6F7F5] px-2 py-0.5 text-[11px] font-semibold text-[#616E6A]">
+              <span className="shrink-0 rounded-full border border-[#DCECE0] bg-[#EEF9EF] px-2.5 py-0.5 text-[11px] font-bold text-[#0E6431]">
                 {CONDITION_LABELS[listing.condition]}
               </span>
             )}
           </div>
 
           {/* Title */}
-          <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-[#252B29] transition-colors group-hover:text-[#208568]">
+          <h3 className="line-clamp-2 text-[15px] font-extrabold leading-snug text-[#162720] transition-colors group-hover:text-[#127A37]">
             {listing.title}
           </h3>
 

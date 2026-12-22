@@ -27,6 +27,7 @@ import type {
   SectionType,
 } from '../types/database';
 import { SECTIONS_META } from '../lib/constants';
+import { SECTION_VISUALS, SOCOTRA_SECTIONS_BANNER } from '../lib/sectionVisuals';
 import { isPropertySection } from '../lib/utils';
 import { FilterSidebar } from '../components/listings/FilterSidebar';
 import { ListingCard } from '../components/listings/ListingCard';
@@ -224,68 +225,119 @@ export const ListingsPage: React.FC = () => {
 
   return (
     <PageTransition className="container-market py-8">
-      {/* Page Header Banner */}
-      <div className="mb-7 rounded-3xl border border-[#DCE4DF] bg-white p-6 shadow-soft sm:p-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <p className="text-xs font-extrabold text-[#208568]">
-              {sectionMeta ? sectionMeta.titleEn : 'Advanced Search'}
-            </p>
-            <h1 className="mt-1 text-2xl font-black text-[#123D32] sm:text-3xl">
-              {sectionMeta ? sectionMeta.titleAr : 'البحث المتقدم في سوق سقطرى'}
-            </h1>
-            <p className="mt-1 text-sm text-[#616E6A]">
-              {sectionMeta
-                ? sectionMeta.shortDesc
-                : 'ابحث وصفّ الإعلانات المعتمدة حسب القسم، التصنيف، المنطقة، السعر، والمواصفات.'}
-            </p>
-          </div>
-          <Link
-            to={
+      {/* Signature Socotra Section Header Banner with Curved Artwork */}
+      <div className="relative mb-7 overflow-hidden rounded-[28px] border border-[#DFECE2] bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
+        {/* Scenic Top Accent Bar */}
+        <div
+          className="relative h-24 w-full overflow-hidden sm:h-28"
+          style={{
+            backgroundColor: lockedSection
+              ? SECTION_VISUALS[lockedSection].accentHex
+              : '#127A37',
+          }}
+        >
+          <img
+            src={
               lockedSection
-                ? `/listings/new?section=${lockedSection}`
-                : '/listings/new'
+                ? SECTION_VISUALS[lockedSection].image
+                : SOCOTRA_SECTIONS_BANNER
             }
-            className="shrink-0"
+            alt={sectionMeta ? sectionMeta.titleAr : 'سوق سقطرى'}
+            className="h-full w-full object-cover opacity-85"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(120deg, rgba(11,93,40,0.78) 0%, rgba(19,121,54,0.55) 60%, rgba(11,93,40,0.28) 100%)',
+            }}
+          />
+          <svg
+            viewBox="0 0 1200 36"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute -bottom-[1px] left-0 h-5 w-full sm:h-7"
+            aria-hidden="true"
           >
-            <Button variant="accent" icon={<PlusCircle className="h-4 w-4" />}>
-              أضف إعلاناً في هذا القسم
-            </Button>
-          </Link>
+            <path d="M0,36 L0,18 Q600,-12 1200,18 L1200,36 Z" fill="#FFFFFF" />
+          </svg>
         </div>
 
-        {/* Subcategory Quick Pills */}
-        {sectionSubcategories.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#EDF2EE] pt-4">
-            <button
-              type="button"
-              onClick={() => handleFiltersChange({ ...filters, subcategory_id: '' })}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                !filters.subcategory_id
-                  ? 'bg-[#123D32] text-white'
-                  : 'bg-[#F6F7F5] text-[#252B29] hover:bg-[#E9F5F0]'
-              }`}
+        <div className="relative -mt-6 px-5 pb-6 sm:px-8 sm:pb-7">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="flex items-center gap-3.5">
+              {lockedSection && (
+                <div
+                  className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-[18px] p-[3px] shadow-md ring-2 ring-white sm:block"
+                  style={{ backgroundColor: SECTION_VISUALS[lockedSection].accentHex }}
+                >
+                  <img
+                    src={SECTION_VISUALS[lockedSection].image}
+                    alt={sectionMeta?.titleAr ?? ''}
+                    className="h-full w-full rounded-[15px] object-cover"
+                  />
+                </div>
+              )}
+              <div>
+                <span className="socotra-pill-green inline-block rounded-full px-3 py-0.5 text-[11px] font-black text-white">
+                  {sectionMeta ? sectionMeta.titleEn : 'Socotra Smart Search'}
+                </span>
+                <h1 className="mt-1.5 text-2xl font-black text-[#0D5229] sm:text-3xl">
+                  {sectionMeta ? sectionMeta.titleAr : 'البحث المتقدم في سوق سقطرى'}
+                </h1>
+                <p className="mt-1 text-sm font-medium text-[#5A6B64]">
+                  {sectionMeta
+                    ? sectionMeta.shortDesc
+                    : 'ابحث وصفّ الإعلانات المعتمدة حسب القسم، التصنيف، المنطقة، السعر، والمواصفات.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              to={
+                lockedSection
+                  ? `/listings/new?section=${lockedSection}`
+                  : '/listings/new'
+              }
+              className="shrink-0"
             >
-              الكل
-            </button>
-            {sectionSubcategories.map((sub) => (
+              <Button variant="primary" size="lg" icon={<PlusCircle className="h-4 w-4" />}>
+                أضف إعلاناً في هذا القسم
+              </Button>
+            </Link>
+          </div>
+
+          {/* Subcategory Quick Pills */}
+          {sectionSubcategories.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#E8F2EB] pt-4">
               <button
-                key={sub.id}
                 type="button"
-                onClick={() =>
-                  handleFiltersChange({ ...filters, subcategory_id: sub.id })
-                }
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  filters.subcategory_id === sub.id
-                    ? 'bg-[#123D32] text-white'
-                    : 'bg-[#F6F7F5] text-[#252B29] hover:bg-[#E9F5F0]'
+                onClick={() => handleFiltersChange({ ...filters, subcategory_id: '' })}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all ${
+                  !filters.subcategory_id
+                    ? 'socotra-pill-green text-white'
+                    : 'border border-[#DCECE0] bg-[#F7FAF7] text-[#162720] hover:border-[#6BC644] hover:bg-[#EEFAEF]'
                 }`}
               >
-                {sub.name_ar}
+                الكل
               </button>
-            ))}
-          </div>
-        )}
+              {sectionSubcategories.map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() =>
+                    handleFiltersChange({ ...filters, subcategory_id: sub.id })
+                  }
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all ${
+                    filters.subcategory_id === sub.id
+                      ? 'socotra-pill-green text-white'
+                      : 'border border-[#DCECE0] bg-[#F7FAF7] text-[#162720] hover:border-[#6BC644] hover:bg-[#EEFAEF]'
+                  }`}
+                >
+                  {sub.name_ar}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Main Content Layout: Filter Sidebar + Results */}

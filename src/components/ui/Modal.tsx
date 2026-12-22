@@ -88,23 +88,23 @@ export const Modal: React.FC<ModalProps> = ({
               className
             )}
           >
-            {/* Signature Top Emerald-Gold Accent Line */}
-            <div className="h-1 w-full bg-gradient-to-l from-[#123D32] via-[#E9A83A] to-[#208568]" />
+            {/* Signature Socotra Emerald-Lime Accent Line */}
+            <div className="h-1.5 w-full bg-gradient-to-l from-[#0B5D28] via-[#2EA93F] to-[#8DD558]" />
 
             {/* Mobile Swipe Drag Pill Handle */}
             <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
-              <div className="h-1.5 w-12 rounded-full bg-[#CBD7D1]" />
+              <div className="h-1.5 w-12 rounded-full bg-[#C7DEC9]" />
             </div>
 
             {(title || subtitle) && (
-              <div className="flex items-start justify-between gap-3 border-b border-[#EDF2EE] bg-gradient-to-l from-[#F8FAF8] via-white to-[#FDF5E6]/40 px-5 py-3.5 sm:px-6 sm:py-4">
+              <div className="flex items-start justify-between gap-3 border-b border-[#E5F0E8] bg-gradient-to-l from-[#EEFBF0] via-white to-[#F7FAF7] px-5 py-3.5 sm:px-6 sm:py-4">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <span className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#123D32] text-[#E9A83A] shadow-sm sm:flex">
+                  <span className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2EA93F] to-[#0E6431] text-white shadow-sm sm:flex">
                     <Sparkles className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
                     {title && (
-                      <h3 className="text-base font-black leading-snug text-[#123D32] sm:text-lg">
+                      <h3 className="text-base font-black leading-snug text-[#0D5229] sm:text-lg">
                         {title}
                       </h3>
                     )}
