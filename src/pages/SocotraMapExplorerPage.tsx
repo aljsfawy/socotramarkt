@@ -175,16 +175,16 @@ export const SocotraMapExplorerPage: React.FC = () => {
 
   return (
     <PageTransition className="flex flex-col pb-6">
-      {/* Compact Top Control Bar */}
-      <div className="border-b border-[#DCE4DF] bg-white">
+      {/* Signature Compact Top Control Bar */}
+      <div className="border-b border-[#DCECE0] bg-white">
         <div className="mx-auto max-w-[1600px] px-4 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#123D32] text-[#E9A83A] shadow-sm">
-                <Satellite className="h-5 w-5" />
+              <div className="socotra-pill-green flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white">
+                <Satellite className="h-5 w-5 text-[#FFE066]" />
               </div>
               <div>
-                <h1 className="text-lg font-black text-[#123D32] sm:text-xl">
+                <h1 className="text-lg font-black text-[#0D5229] sm:text-xl">
                   خريطة جزيرة سقطرى الشاملة بالقمر الصناعي المباشر
                 </h1>
                 <p className="text-xs text-[#616E6A]">

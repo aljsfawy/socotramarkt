@@ -498,7 +498,7 @@ export const StoreDashboardPage: React.FC = () => {
       {/* Header & Store Switcher */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#123D32] text-lg font-black text-white shadow-sm">
+          <div className="socotra-pill-green flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-black text-white">
             {activeStore.logo_url ? (
               <img
                 src={activeStore.logo_url}
@@ -511,7 +511,7 @@ export const StoreDashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-black text-[#123D32] sm:text-2xl">
+              <h1 className="text-xl font-black text-[#0D5229] sm:text-2xl">
                 {activeStore.name}
               </h1>
               {activeStore.is_verified && (
@@ -632,17 +632,17 @@ export const StoreDashboardPage: React.FC = () => {
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      'flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors',
+                      'flex shrink-0 items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold transition-all',
                       active
-                        ? 'bg-[#123D32] text-white shadow-sm'
-                        : 'text-[#252B29] hover:bg-[#E9F5F0] hover:text-[#123D32]'
+                        ? 'socotra-pill-green text-white'
+                        : 'text-[#162720] hover:bg-[#EEFAEF] hover:text-[#0D5B2B]'
                     )}
                   >
                     <span className="inline-flex items-center gap-2">
                       <Icon
                         className={cn(
                           'h-4 w-4',
-                          active ? 'text-[#E9A83A]' : 'text-[#208568]'
+                          active ? 'text-[#FFE066]' : 'text-[#16813B]'
                         )}
                       />
                       <span>{tab.label}</span>

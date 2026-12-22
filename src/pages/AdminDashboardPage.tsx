@@ -1046,14 +1046,14 @@ export const AdminDashboardPage: React.FC = () => {
     <PageTransition className="container-market py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#123D32] text-[#E9A83A] shadow-sm">
-            <ShieldCheck className="h-6 w-6" />
+          <div className="socotra-pill-green flex h-12 w-12 items-center justify-center rounded-2xl text-white">
+            <ShieldCheck className="h-6 w-6 text-[#FFE066]" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#123D32] sm:text-3xl">
+            <h1 className="text-2xl font-black text-[#0D5229] sm:text-3xl">
               لوحة إدارة سوق سقطرى
             </h1>
-            <p className="text-xs text-[#616E6A]">
+            <p className="text-xs font-medium text-[#5E7068]">
               تحكم كامل ومحمّي بصلاحيات قاعدة البيانات (RLS) وجميع العمليات مسجّلة
               في سجل الإدارة.
             </p>
@@ -1078,17 +1078,17 @@ export const AdminDashboardPage: React.FC = () => {
                     type="button"
                     onClick={() => setActiveTab(item.id)}
                     className={cn(
-                      'flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors sm:text-sm',
+                      'flex shrink-0 items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold transition-all sm:text-sm',
                       active
-                        ? 'bg-[#123D32] text-white shadow-sm'
-                        : 'text-[#252B29] hover:bg-[#E9F5F0] hover:text-[#123D32]'
+                        ? 'socotra-pill-green text-white'
+                        : 'text-[#162720] hover:bg-[#EEFAEF] hover:text-[#0D5B2B]'
                     )}
                   >
                     <span className="inline-flex items-center gap-2">
                       <Icon
                         className={cn(
                           'h-4 w-4',
-                          active ? 'text-[#E9A83A]' : 'text-[#208568]'
+                          active ? 'text-[#FFE066]' : 'text-[#16813B]'
                         )}
                       />
                       <span>{item.label}</span>

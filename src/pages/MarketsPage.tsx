@@ -267,8 +267,20 @@ export const MarketsPage: React.FC = () => {
 
   return (
     <PageTransition className="container-market py-6 sm:py-8">
-      {/* HERO HEADER */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-l from-[#123D32] via-[#164E3F] to-[#1D6B55] p-6 text-white shadow-card sm:p-8">
+      {/* SIGNATURE SCENIC SOCOTRA MARKETS HERO HEADER */}
+      <div className="relative mb-6 overflow-hidden rounded-[28px] bg-[#0B5D28] p-6 text-white shadow-[0_14px_34px_rgba(16,115,53,0.22)] sm:p-8">
+        <img
+          src="/sections/socotra-banner.jpg"
+          alt="أسواق سقطرى والصرف والذهب"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[20%_35%] opacity-30"
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(125deg, rgba(11,93,40,0.92) 0%, rgba(21,127,55,0.82) 55%, rgba(46,169,63,0.72) 100%)',
+          }}
+        />
         <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-extrabold text-[#E9A83A]">

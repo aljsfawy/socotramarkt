@@ -62,12 +62,29 @@ export const AboutPage: React.FC = () => {
 
   return (
     <PageTransition className="pb-16">
-      {/* Official Brand Hero with Large Platform Logo */}
-      <section className="relative overflow-hidden bg-gradient-to-l from-[#0C2921] via-[#123D32] to-[#1D6B54] py-14 text-white sm:py-20">
+      {/* Signature Scenic Socotra About Hero */}
+      <section className="relative overflow-hidden bg-[#0B5D28] py-14 text-white sm:py-20">
+        <img
+          src="/sections/socotra-banner.jpg"
+          alt="جزيرة سقطرى"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[20%_35%] opacity-35"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#E9A83A]/15 blur-3xl"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(125deg, rgba(11,93,40,0.92) 0%, rgba(21,127,55,0.82) 55%, rgba(46,169,63,0.72) 100%)',
+          }}
         />
+        <svg
+          viewBox="0 0 1440 48"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute -bottom-[1px] left-0 h-7 w-full sm:h-10"
+          aria-hidden="true"
+        >
+          <path d="M0,48 L0,24 Q720,-18 1440,24 L1440,48 Z" fill="var(--color-bg)" />
+        </svg>
         <div className="container-market relative z-10">
           <div className="flex flex-col items-center gap-8 text-center lg:flex-row lg:items-center lg:justify-between lg:text-right">
             <div className="max-w-2xl space-y-4">

@@ -354,28 +354,56 @@ export const AuthPage: React.FC = () => {
   return (
     <PageTransition className="container-market py-10 sm:py-14">
       <div className="mx-auto max-w-md">
-        <div className="surface-card p-5 sm:p-8">
-          <div className="mb-6 flex flex-col items-center text-center">
-            <BrandLogo />
-            <h1 className="mt-4 text-xl font-black text-[#123D32]">
-              {pendingVerificationEmail
-                ? 'تأكيد البريد الإلكتروني'
-                : mode === 'login'
-                ? 'تسجيل الدخول إلى حسابك'
-                : mode === 'register'
-                ? 'إنشاء حساب جديد ببريد حقيقي'
-                : 'استعادة الحساب'}
-            </h1>
-            <p className="mt-1 text-xs text-[#616E6A]">
-              {pendingVerificationEmail
-                ? 'خطوة أخيرة لتفعيل حسابك واستلام إشعارات وتحديثات منصة سوق سقطرى'
-                : mode === 'login'
-                ? 'انضم بسرعة عبر حساب جوجل أو سجّل دخولك ببريدك الإلكتروني'
-                : mode === 'register'
-                ? 'سجّل بحساب جوجل أو ببريد إلكتروني حقيقي لتصلك رسالة التأكيد وتحديثات المنصة'
-                : 'أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور'}
-            </p>
+        <div className="relative overflow-hidden rounded-[30px] border border-[#DFECE2] bg-white shadow-[0_18px_48px_rgba(12,68,34,0.12)]">
+          {/* Signature Scenic Socotra Top Banner inside Auth Card */}
+          <div className="relative h-28 w-full overflow-hidden bg-[#0B5D28]">
+            <img
+              src="/sections/socotra-banner.jpg"
+              alt="سوق سقطرى"
+              className="h-full w-full object-cover object-[18%_30%] opacity-85"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(11,93,40,0.35) 0%, rgba(11,93,40,0.72) 100%)',
+              }}
+            />
+            <svg
+              viewBox="0 0 430 34"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute -bottom-[1px] left-0 h-6 w-full"
+              aria-hidden="true"
+            >
+              <path d="M0,34 L0,18 Q215,-12 430,18 L430,34 Z" fill="#FFFFFF" />
+            </svg>
           </div>
+
+          <div className="relative -mt-6 px-5 pb-7 sm:px-8 sm:pb-8">
+            <div className="mb-6 flex flex-col items-center text-center">
+              <div className="rounded-2xl bg-white p-1.5 shadow-md ring-2 ring-[#E5FAD2]">
+                <BrandLogo />
+              </div>
+              <h1 className="mt-3.5 text-xl font-black text-[#0D5229]">
+                {pendingVerificationEmail
+                  ? 'تأكيد البريد الإلكتروني'
+                  : mode === 'login'
+                  ? 'تسجيل الدخول إلى حسابك'
+                  : mode === 'register'
+                  ? 'إنشاء حساب جديد ببريد حقيقي'
+                  : 'استعادة الحساب'}
+              </h1>
+              <div className="mt-1.5 h-[3.5px] w-14 rounded-full bg-gradient-to-l from-[#1E9E46] to-[#6BC644]" />
+              <p className="mt-2 text-xs font-medium text-[#5E7068]">
+                {pendingVerificationEmail
+                  ? 'خطوة أخيرة لتفعيل حسابك واستلام إشعارات وتحديثات منصة سوق سقطرى'
+                  : mode === 'login'
+                  ? 'انضم بسرعة عبر حساب جوجل أو سجّل دخولك ببريدك الإلكتروني'
+                  : mode === 'register'
+                  ? 'سجّل بحساب جوجل أو ببريد إلكتروني حقيقي لتصلك رسالة التأكيد وتحديثات المنصة'
+                  : 'أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور'}
+              </p>
+            </div>
 
           {/* Verified Email Success Banner */}
           {justVerified && !pendingVerificationEmail && (
@@ -698,6 +726,19 @@ export const AuthPage: React.FC = () => {
               </form>
             </>
           )}
+          </div>
+          {/* Bottom Flowing Emerald Wave Accent */}
+          <svg
+            viewBox="0 0 430 28"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none block h-5 w-full"
+          >
+            <path
+              d="M0,6 C80,24 150,28 215,28 C280,28 350,24 430,6 L430,28 L0,28 Z"
+              fill="#D7F4DF"
+            />
+          </svg>
         </div>
       </div>
     </PageTransition>

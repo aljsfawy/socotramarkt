@@ -93,9 +93,22 @@ export const SocotraGuidePage: React.FC = () => {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      {/* Hero */}
-      <section className="bg-gradient-to-l from-[#123D32] via-[#175142] to-[#208568] py-14 text-white sm:py-20">
-        <div className="container-market max-w-5xl text-center">
+      {/* Signature Scenic Socotra Guide Hero */}
+      <section className="relative overflow-hidden bg-[#0B5D28] py-14 text-white sm:py-20">
+        <img
+          src="/sections/socotra-banner.jpg"
+          alt="دليل جزيرة سقطرى وشجرة دم الأخوين"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[20%_35%] opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(125deg, rgba(11,93,40,0.88) 0%, rgba(21,127,55,0.78) 55%, rgba(46,169,63,0.68) 100%)',
+          }}
+        />
+        <div className="container-market relative z-10 max-w-5xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-1.5 text-xs font-extrabold text-[#E9A83A]">
             <Trees className="h-4 w-4" />
             دليل جزيرة سقطرى – الجمهورية اليمنية (Socotra Island, Yemen)

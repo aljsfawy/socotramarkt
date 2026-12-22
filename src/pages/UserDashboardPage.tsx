@@ -375,10 +375,10 @@ export const UserDashboardPage: React.FC = () => {
     <PageTransition className="container-market py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#123D32] sm:text-3xl">
+          <h1 className="text-2xl font-black text-[#0D5229] sm:text-3xl">
             لوحة المستخدم
           </h1>
-          <p className="mt-1 text-sm text-[#616E6A]">
+          <p className="mt-1 text-sm font-medium text-[#5E7068]">
             أهلاً بك، {profile?.full_name || user?.email} – أدر إعلاناتك
             واستفساراتك وإحصائياتك من مكان واحد.
           </p>
@@ -411,7 +411,7 @@ export const UserDashboardPage: React.FC = () => {
 
       {/* Multi-Vendor Launch Banner (Open Store / Register Real Estate Office) */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#C5E3D6] bg-gradient-to-l from-[#123D32] to-[#1D5A49] p-5 text-white shadow-soft">
+        <div className="socotra-pill-green flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5 text-white">
           <div className="flex items-center gap-3.5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-[#E9A83A]">
               <StoreIcon className="h-6 w-6" />
@@ -488,17 +488,17 @@ export const UserDashboardPage: React.FC = () => {
                     type="button"
                     onClick={() => setTab(item.id)}
                     className={cn(
-                      'flex shrink-0 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors',
+                      'flex shrink-0 items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold transition-all',
                       active
-                        ? 'bg-[#123D32] text-white shadow-sm'
-                        : 'text-[#252B29] hover:bg-[#E9F5F0] hover:text-[#123D32]'
+                        ? 'socotra-pill-green text-white'
+                        : 'text-[#162720] hover:bg-[#EEFAEF] hover:text-[#0D5B2B]'
                     )}
                   >
                     <span className="inline-flex items-center gap-2.5">
                       <Icon
                         className={cn(
                           'h-4 w-4',
-                          active ? 'text-[#E9A83A]' : 'text-[#208568]'
+                          active ? 'text-[#FFE066]' : 'text-[#16813B]'
                         )}
                       />
                       <span>{item.label}</span>

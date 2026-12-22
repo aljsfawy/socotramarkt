@@ -180,6 +180,13 @@ export const WelcomeOnboarding: React.FC = () => {
           aria-modal="true"
           aria-label="الواجهات الترحيبية لتطبيق سوق سقطرى"
         >
+          {/* Subtle Scenic Socotra Dragon's Blood Tree Background */}
+          <img
+            src="/sections/socotra-banner.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[20%_35%] opacity-20 mix-blend-luminosity"
+          />
           {/* Ambient Soft Glows */}
           <div
             aria-hidden="true"
