@@ -34,6 +34,7 @@ import {
 } from '../../contexts/CurrencyContext';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { useSectionsDrawer } from './SectionsDrawer';
+import { MobileMenuModal } from './MobileMenuModal';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Button } from '../ui/Button';
 import { MARKET_EASE } from '../motion/MotionPrimitives';
@@ -419,171 +420,11 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* Modern Mobile & Tablet Navigation Drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.24, ease: MARKET_EASE }}
-            className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-[#DCE4DF] bg-white lg:hidden"
-          >
-            <div className="container-market space-y-4 py-4">
-              <form onSubmit={handleQuickSearch} className="relative">
-                <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#616E6A]" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ابحث عن منتج، أرض، أو عقار..."
-                  className="input-field pr-10"
-                />
-              </form>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  openSections();
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#123D32] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#195344]"
-              >
-                <LayoutGrid className="h-4 w-4 text-[#E9A83A]" />
-                تصفح جميع أقسام سوق سقطرى (20)
-              </button>
-
-              {/* Mobile Currency & Language Bar */}
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={displayCurrency}
-                  onChange={(e) =>
-                    setDisplayCurrency(e.target.value as DisplayCurrencyMode)
-                  }
-                  aria-label="عملة العرض"
-                  className="input-field py-2 text-xs font-extrabold"
-                >
-                  <option value="original">
-                    {isEn ? 'Currency: Auto' : 'العملة: تلقائي + المعادل'}
-                  </option>
-                  <option value="YER">ريال يمني (YER)</option>
-                  <option value="SAR">ريال سعودي (SAR)</option>
-                  <option value="AED">درهم إماراتي (AED)</option>
-                  <option value="USD">دولار أمريكي (USD)</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={toggleLang}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE4DF] bg-[#F6F7F5] py-2 text-xs font-extrabold text-[#123D32]"
-                >
-                  <Globe className="h-4 w-4 text-[#208568]" />
-                  {isEn ? 'اللغة العربية (AR)' : 'English (EN)'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {localizedNavLinks.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex items-center gap-2 rounded-xl border p-3 text-sm font-bold transition-colors',
-                          isActive
-                            ? 'border-[#208568] bg-[#E9F5F0] text-[#123D32]'
-                            : 'border-[#DCE4DF] bg-[#F6F7F5] text-[#252B29]'
-                        )
-                      }
-                    >
-                      <Icon className="h-4 w-4 text-[#208568]" />
-                      {item.label}
-                    </NavLink>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-col gap-2 border-t border-[#DCE4DF] pt-3">
-                <Link to="/listings/new" onClick={() => setMobileOpen(false)}>
-                  <Button
-                    variant="accent"
-                    className="w-full"
-                    icon={<PlusCircle className="h-4 w-4" />}
-                  >
-                    أضف إعلانك مجاناً
-                  </Button>
-                </Link>
-
-                {user ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link to="/dashboard" onClick={() => setMobileOpen(false)}>
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        icon={<LayoutDashboard className="h-4 w-4" />}
-                      >
-                        لوحة المستخدم
-                      </Button>
-                    </Link>
-                    {managedStores.length > 0 ? (
-                      <Link to="/store-dashboard" onClick={() => setMobileOpen(false)}>
-                        <Button
-                          variant="secondary"
-                          className="w-full"
-                          icon={<Store className="h-4 w-4" />}
-                        >
-                          لوحة متجري
-                        </Button>
-                      </Link>
-                    ) : (
-                      <Link to="/stores/new" onClick={() => setMobileOpen(false)}>
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          icon={<Store className="h-4 w-4" />}
-                        >
-                          افتح متجرك
-                        </Button>
-                      </Link>
-                    )}
-                    {canModerate && (
-                      <Link to="/admin" onClick={() => setMobileOpen(false)} className="col-span-2">
-                        <Button
-                          variant="primary"
-                          className="w-full"
-                          icon={<ShieldCheck className="h-4 w-4" />}
-                        >
-                          {isSuperAdmin ? 'لوحة الإدارة' : 'لوحة الإشراف'}
-                        </Button>
-                      </Link>
-                    )}
-                    <Button
-                      variant="ghost"
-                      className="col-span-2 w-full text-red-600"
-                      onClick={handleSignOut}
-                      icon={<LogOut className="h-4 w-4" />}
-                    >
-                      تسجيل الخروج
-                    </Button>
-                  </div>
-                ) : (
-                  <Link to="/auth" onClick={() => setMobileOpen(false)}>
-                    <Button
-                      variant="primary"
-                      className="w-full"
-                      icon={<UserIcon className="h-4 w-4" />}
-                    >
-                      تسجيل الدخول / إنشاء حساب
-                    </Button>
-                  </Link>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Signature Floating Socotra Mobile Menu & Currency Popup */}
+      <MobileMenuModal
+        isOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+      />
     </header>
   );
 };

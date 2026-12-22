@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { SOCOTRA_SECTIONS_BANNER } from '../../lib/sectionVisuals';
 import {
   fetchMyNotifications,
   markAllNotificationsRead,
@@ -129,23 +130,46 @@ export const NotificationBell: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: MARKET_EASE }}
-            className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-3xl border border-[#DCE4DF] bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-96"
+            className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-[28px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_56px_rgba(7,35,20,0.28)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-96"
           >
-            <div className="h-1 w-full bg-gradient-to-l from-[#123D32] via-[#E9A83A] to-[#208568]" />
-            <div className="flex items-center justify-between border-b border-[#EDF2EE] bg-gradient-to-l from-[#F8FAF8] to-white px-4 py-3.5">
-              <p className="text-sm font-extrabold text-[#123D32]">
-                الإشعارات ({unreadCount})
-              </p>
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#208568] hover:underline"
-                >
-                  <CheckCheck className="h-3.5 w-3.5" />
-                  تحديد الكل كمقروء
-                </button>
-              )}
+            {/* Signature Scenic Socotra Top-Left Popup Header */}
+            <div className="relative overflow-hidden bg-white px-4 pt-3.5 pb-3">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-full w-[44%] overflow-hidden"
+                style={{ borderBottomRightRadius: '48px' }}
+              >
+                <img
+                  src={SOCOTRA_SECTIONS_BANNER}
+                  alt=""
+                  className="h-full w-full object-cover object-[18%_30%]"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.35) 55%, #FFFFFF 98%)',
+                  }}
+                />
+              </div>
+              <div className="relative z-10 flex items-center justify-between">
+                <div>
+                  <p className="text-[15px] font-black text-[#0D4F28]">
+                    الإشعارات ({unreadCount})
+                  </p>
+                  <div className="mt-1 h-[3px] w-12 rounded-full bg-gradient-to-l from-[#1E9E46] to-[#6BC644]" />
+                </div>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-extrabold text-[#0E6A30] shadow-xs backdrop-blur-sm hover:bg-[#EEFAEF]"
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" />
+                    تحديد الكل كمقروء
+                  </button>
+                )}
+              </div>
             </div>
 
             {pushPerm === 'default' && (

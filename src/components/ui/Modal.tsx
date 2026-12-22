@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
-import { Sparkles, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { MARKET_EASE } from '../motion/MotionPrimitives';
+import { SOCOTRA_SECTIONS_BANNER } from '../../lib/sectionVisuals';
 
 interface ModalProps {
   isOpen: boolean;
@@ -57,7 +58,7 @@ export const Modal: React.FC<ModalProps> = ({
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -68,67 +69,115 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#071D17]/65 backdrop-blur-md"
+            className="fixed inset-0 bg-[#0A2219]/65 backdrop-blur-md"
           />
 
-          {/* Exclusive Mobile Bottom Sheet / Desktop Floating Luxury Dialog */}
+          {/* Signature Socotra Floating Pearl Popup with Dragon's Blood Tree Header & Flowing Green Waves */}
           <motion.div
-            initial={{ opacity: 0, y: 64, scale: 0.97 }}
+            initial={{ opacity: 0, y: 36, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 56, scale: 0.97 }}
-            transition={{ duration: 0.28, ease: MARKET_EASE }}
+            exit={{ opacity: 0, y: 28, scale: 0.96 }}
+            transition={{ duration: 0.26, ease: MARKET_EASE }}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.35 }}
+            dragElastic={{ top: 0, bottom: 0.3 }}
             dragListener={false}
             onDragEnd={handleDragEnd}
             className={cn(
-              'relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[30px] border border-[#DCE4DF]/80 bg-white shadow-[0_-18px_50px_rgba(7,29,23,0.28)] sm:max-h-[88dvh] sm:rounded-3xl sm:shadow-2xl',
+              'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[30px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_64px_rgba(7,35,20,0.36)]',
               sizeClasses[size],
               className
             )}
           >
-            {/* Signature Socotra Emerald-Lime Accent Line */}
-            <div className="h-1.5 w-full bg-gradient-to-l from-[#0B5D28] via-[#2EA93F] to-[#8DD558]" />
+            {/* SIGNATURE SCENIC TOP-LEFT CURVED SOCOTRA DRAGON'S BLOOD TREE HEADER */}
+            <div className="relative shrink-0 overflow-hidden bg-white px-5 pt-4 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4">
+              {/* Curved Scenic Dragon's Blood Tree Artwork on Top-Left */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-full w-[48%] overflow-hidden"
+                style={{
+                  borderBottomRightRadius: '64px',
+                }}
+              >
+                <img
+                  src={SOCOTRA_SECTIONS_BANNER}
+                  alt=""
+                  className="h-full w-full object-cover object-[18%_30%]"
+                />
+                {/* Soft White Mist Blending Seamlessly into Right Header */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.22) 55%, rgba(255,255,255,0.96) 96%, #FFFFFF 100%)',
+                  }}
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(255,255,255,0) 65%, rgba(255,255,255,0.92) 100%)',
+                  }}
+                />
+              </div>
 
-            {/* Mobile Swipe Drag Pill Handle */}
-            <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
-              <div className="h-1.5 w-12 rounded-full bg-[#C7DEC9]" />
+              {/* Header Content Row */}
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                {/* Right Side (RTL Start): Dark Emerald Circular Close Button + Title */}
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="إغلاق"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D4F28] text-white shadow-md transition hover:bg-[#093A1D] active:scale-90"
+                  >
+                    <X className="h-4.5 w-4.5 stroke-[2.5]" />
+                  </button>
+
+                  {(title || subtitle) && (
+                    <div className="min-w-0 flex-1 pt-0.5 text-right">
+                      {title && (
+                        <h3 className="text-[18px] font-black leading-snug text-[#0D4F28] sm:text-[20px]">
+                          {title}
+                        </h3>
+                      )}
+                      {/* Signature Bright Emerald Underline Accent */}
+                      {title && (
+                        <div className="mt-1.5 h-[3.5px] w-16 rounded-full bg-gradient-to-l from-[#1E9E46] to-[#6BC644]" />
+                      )}
+                      {subtitle && (
+                        <p className="mt-1.5 line-clamp-2 text-xs font-semibold text-[#5E7068]">
+                          {subtitle}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
-            {(title || subtitle) && (
-              <div className="flex items-start justify-between gap-3 border-b border-[#E5F0E8] bg-gradient-to-l from-[#EEFBF0] via-white to-[#F7FAF7] px-5 py-3.5 sm:px-6 sm:py-4">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <span className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2EA93F] to-[#0E6431] text-white shadow-sm sm:flex">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    {title && (
-                      <h3 className="text-base font-black leading-snug text-[#0D5229] sm:text-lg">
-                        {title}
-                      </h3>
-                    )}
-                    {subtitle && (
-                      <p className="mt-0.5 line-clamp-2 text-xs font-medium text-[#616E6A]">
-                        {subtitle}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="إغلاق"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DCE4DF] bg-white text-[#616E6A] shadow-sm transition-all hover:border-[#123D32] hover:bg-[#123D32] hover:text-white active:scale-90"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-
-            <div className="safe-bottom overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+            {/* Scrollable Body */}
+            <div className="safe-bottom relative z-10 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               {children}
             </div>
+
+            {/* Bottom Subtle Flowing Emerald-Mint Wave Accent */}
+            <svg
+              viewBox="0 0 420 34"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-7 w-full opacity-85"
+            >
+              <path
+                d="M0,10 C65,30 130,34 210,34 C290,34 355,30 420,10 L420,34 L0,34 Z"
+                fill="#D7F4DF"
+              />
+              <path
+                d="M0,18 C55,32 105,34 170,34 L0,34 Z M420,18 C365,32 315,34 250,34 L420,34 Z"
+                fill="#1D9742"
+                opacity="0.72"
+              />
+            </svg>
           </motion.div>
         </div>
       )}

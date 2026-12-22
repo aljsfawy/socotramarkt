@@ -26,6 +26,7 @@ import { PAYMENT_METHOD_LABELS } from '../../lib/constants';
 import { formatPrice } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { MARKET_EASE } from '../motion/MotionPrimitives';
+import { SOCOTRA_SECTIONS_BANNER } from '../../lib/sectionVisuals';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -215,37 +216,58 @@ export const CartDrawer: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 40 }}
             transition={{ duration: 0.28, ease: MARKET_EASE }}
-            className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[30px] border-t border-[#DCE4DF] bg-white shadow-2xl sm:mr-auto sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-r-3xl sm:border-t-0"
+            className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[30px] border border-white/90 bg-[#F7FAF8] shadow-[0_24px_64px_rgba(7,35,20,0.36)] sm:mr-auto sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-r-[32px]"
           >
-            {/* Mobile Accent & Handle */}
-            <div className="h-1 w-full bg-gradient-to-l from-[#123D32] via-[#E9A83A] to-[#208568]" />
-            <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
-              <div className="h-1.5 w-12 rounded-full bg-[#CBD7D1]" />
-            </div>
+            {/* Signature Scenic Top-Left Socotra Header */}
+            <div className="relative shrink-0 overflow-hidden bg-white px-5 pt-4 pb-3.5 sm:pt-5 sm:pb-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-full w-[48%] overflow-hidden"
+                style={{ borderBottomRightRadius: '60px' }}
+              >
+                <img
+                  src={SOCOTRA_SECTIONS_BANNER}
+                  alt=""
+                  className="h-full w-full object-cover object-[18%_30%]"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.22) 55%, rgba(255,255,255,0.96) 96%, #FFFFFF 100%)',
+                  }}
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(255,255,255,0) 65%, rgba(255,255,255,0.94) 100%)',
+                  }}
+                />
+              </div>
 
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#EDF2EE] bg-gradient-to-l from-[#F8FAF8] to-white px-5 py-3.5 sm:py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#123D32] text-[#E9A83A] shadow-sm">
-                  <ShoppingCart className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="text-base font-black text-[#123D32]">
-                    سلة المشتريات ({totalCount})
-                  </h2>
-                  <p className="text-[10px] font-semibold text-[#616E6A]">
-                    اطلب مباشرة من المتاجر الموثقة في سقطرى
-                  </p>
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <button
+                    type="button"
+                    onClick={closeDrawer}
+                    aria-label="إغلاق السلة"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D4F28] text-white shadow-md transition hover:bg-[#093A1D] active:scale-90"
+                  >
+                    <X className="h-4.5 w-4.5 stroke-[2.5]" />
+                  </button>
+                  <div className="pt-0.5">
+                    <h2 className="flex items-center gap-1.5 text-[18px] font-black text-[#0D4F28]">
+                      <ShoppingCart className="h-4.5 w-4.5 text-[#14813B]" />
+                      سلة المشتريات ({totalCount})
+                    </h2>
+                    <div className="mt-1 h-[3px] w-14 rounded-full bg-gradient-to-l from-[#1E9E46] to-[#6BC644]" />
+                    <p className="mt-1 text-[11px] font-semibold text-[#5E7068]">
+                      اطلب مباشرة من المتاجر الموثقة في سقطرى
+                    </p>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={closeDrawer}
-                aria-label="إغلاق السلة"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE4DF] bg-white text-[#616E6A] shadow-sm transition hover:bg-[#123D32] hover:text-white active:scale-90"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
 
             {/* Body */}
