@@ -19,6 +19,9 @@ Resend.txt
 *.keystore
 *.p12
 *.pem
+play-store-assets/*SECRET*
+play-store-assets/*keystore*
+play-store-assets/*.txt
 
 # Logs & Editor
 npm-debug.log*

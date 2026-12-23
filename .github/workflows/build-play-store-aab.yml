@@ -1,0 +1,120 @@
+name: Build Google Play Store Release (.aab)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'play-*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-play-store-aab:
+    name: Build Signed Google Play Release Bundle (.aab)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (Capacitor 9)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Java 21 (Capacitor 9)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Accept Android SDK Licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build production web bundle
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://clalwejcivebgnvvrhil.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_cIIimt4va2yVoUXQGBI-4w_snmFBw-j' }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Prepare Upload Keystore (Use Saved Secret or Generate First-Time Permanent Keystore)
+        id: keystore
+        env:
+          SECRET_KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SECRET_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_FILE="$GITHUB_WORKSPACE/android/app/upload-keystore.jks"
+          if [ -n "$SECRET_KS_B64" ] && [ -n "$SECRET_KS_PASS" ] && [ -n "$SECRET_KEY_ALIAS" ] && [ -n "$SECRET_KEY_PASS" ]; then
+            echo "Using saved permanent upload keystore from GitHub Secrets."
+            echo "$SECRET_KS_B64" | base64 --decode > "$KS_FILE"
+            echo "ANDROID_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$SECRET_KS_PASS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No saved keystore secrets found — generating a fresh 25-year permanent Upload Keystore!"
+            GEN_PASS="$(openssl rand -hex 16)"
+            GEN_ALIAS="socotra_upload"
+            keytool -genkeypair -v \
+              -keystore "$KS_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$GEN_ALIAS" \
+              -storepass "$GEN_PASS" \
+              -keypass "$GEN_PASS" \
+              -dname "CN=Socotra Market, OU=Mobile, O=Socotra Market, L=Hadibo, S=Socotra, C=YE"
+            mkdir -p "$GITHUB_WORKSPACE/keystore-backup"
+            cp "$KS_FILE" "$GITHUB_WORKSPACE/keystore-backup/socotra-upload-keystore.jks"
+            base64 -w 0 "$KS_FILE" > "$GITHUB_WORKSPACE/keystore-backup/ANDROID_KEYSTORE_BASE64.txt"
+            cat <<EOF > "$GITHUB_WORKSPACE/keystore-backup/GITHUB_SECRETS_TO_SAVE.txt"
+          احتفظ بهذا المجلد في مكان آمن للأبد (Google Drive / فلاشة) ولا تشاركه مع أحد!
+          لضمان بقاء نفس توقيع التطبيق عند أي تحديث مستقبلي على جوجل بلاي، أضف هذه الـ 4 Secrets في:
+          GitHub Repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+
+          1) ANDROID_KEYSTORE_BASE64 = (انسخ محتوى ملف ANDROID_KEYSTORE_BASE64.txt كاملاً)
+          2) ANDROID_KEYSTORE_PASSWORD = $GEN_PASS
+          3) ANDROID_KEY_ALIAS = $GEN_ALIAS
+          4) ANDROID_KEY_PASSWORD = $GEN_PASS
+          EOF
+            echo "ANDROID_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$GEN_PASS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$GEN_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$GEN_PASS" >> "$GITHUB_ENV"
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Signed Google Play Release Bundle (.aab)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/socotra-market-release.aab"
+          ls -lh "$GITHUB_WORKSPACE/socotra-market-release.aab"
+
+      - name: Upload Google Play Release Bundle (.aab) Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: socotra-market-release-aab
+          path: socotra-market-release.aab
+          retention-days: 90
+
+      - name: Upload First-Time Permanent Keystore Backup (KEEP PRIVATE!)
+        if: steps.keystore.outputs.generated == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KEEP-PRIVATE-socotra-upload-keystore-backup
+          path: keystore-backup/
+          retention-days: 30
