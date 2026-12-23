@@ -13,7 +13,7 @@ export async function initNativeMobileApp(): Promise<void> {
   try {
     await StatusBar.setStyle({ style: Style.Dark });
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: '#123D32' });
+      await StatusBar.setBackgroundColor({ color: '#0C5A2B' });
     }
   } catch {
     // Non-blocking on devices without status bar plugin support

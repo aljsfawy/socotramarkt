@@ -48,6 +48,10 @@ import {
   replyToInquiry,
 } from '../services/interactionsService';
 import { fetchUserListingSubscriptions } from '../services/growthService';
+import {
+  getOrCreateSupportConversation,
+  sendChatMessage,
+} from '../services/chatService';
 import { fetchRegions } from '../services/metaService';
 import {
   cancelOrder,
@@ -152,6 +156,40 @@ export const UserDashboardPage: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+
+  // Google Play Compliant Account Deletion Request
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deleteAccountReason, setDeleteAccountReason] = useState('');
+  const [requestingAccountDelete, setRequestingAccountDelete] = useState(false);
+
+  const handleRequestAccountDeletion = async () => {
+    if (!user?.id) return;
+    setRequestingAccountDelete(true);
+    try {
+      const conv = await getOrCreateSupportConversation(user.id);
+      await sendChatMessage({
+        conversationId: conv.id,
+        senderId: user.id,
+        senderRole: 'customer',
+        body: `⚠️ طلب رسمي لحذف الحساب وإزالة البيانات نهائياً\nالبريد الإلكتروني: ${user.email || '-'}\nالاسم: ${profile?.full_name || '-'}${
+          deleteAccountReason.trim() ? `\nالسبب: ${deleteAccountReason.trim()}` : ''
+        }`,
+      });
+      setDeleteAccountOpen(false);
+      setDeleteAccountReason('');
+      toast.success(
+        'تم استلام طلب حذف الحساب بنجاح',
+        'سيقوم فريق الإدارة بمراجعة الطلب وحذف حسابك وبياناتك نهائياً خلال 7 أيام عمل كحد أقصى.'
+      );
+    } catch (err) {
+      toast.error(
+        'تعذر إرسال طلب حذف الحساب',
+        err instanceof Error ? err.message : undefined
+      );
+    } finally {
+      setRequestingAccountDelete(false);
+    }
+  };
 
   useEffect(() => {
     if (profile) {
@@ -1363,6 +1401,31 @@ export const UserDashboardPage: React.FC = () => {
                       تحديث كلمة المرور
                     </Button>
                   </form>
+
+                  {/* Account Deletion Request Card (Google Play Data Safety Compliant) */}
+                  <div className="surface-card max-w-2xl border-red-200/90 bg-red-50/40 p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 className="flex items-center gap-2 text-base font-black text-red-700">
+                          <Trash2 className="h-4.5 w-4.5" />
+                          حذف الحساب وإزالة البيانات نهائياً
+                        </h2>
+                        <p className="max-w-lg text-xs leading-relaxed text-[#5E7068]">
+                          يمكنك في أي وقت إرسال طلب رسمي لحذف حسابك وجميع إعلاناتك
+                          وبيانات ملفك الشخصي من منصة سوق سقطرى بشكل نهائي.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        icon={<Trash2 className="h-3.5 w-3.5" />}
+                        onClick={() => setDeleteAccountOpen(true)}
+                      >
+                        طلب حذف الحساب
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               )}
             </>
@@ -1393,6 +1456,49 @@ export const UserDashboardPage: React.FC = () => {
           >
             نعم، احذف الإعلان
           </Button>
+        </div>
+      </Modal>
+
+      {/* Account Deletion Confirmation Modal */}
+      <Modal
+        isOpen={deleteAccountOpen}
+        onClose={() => setDeleteAccountOpen(false)}
+        title="تأكيد طلب حذف الحساب"
+        subtitle="إجراء نهائي لإزالة حسابك وبياناتك من سوق سقطرى"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-6 text-[#5E7068]">
+            عند تأكيد الطلب، سيصل إشعار فوري لإدارة المنصة لحذف حسابك (
+            <strong className="font-latin text-[#0D5229]">{user?.email}</strong>)
+            وجميع إعلاناتك وصورك نهائياً خلال مدة أقصاها 7 أيام عمل.
+          </p>
+          <div>
+            <label className="label-field">سبب الحذف (اختياري)</label>
+            <textarea
+              rows={3}
+              value={deleteAccountReason}
+              onChange={(e) => setDeleteAccountReason(e.target.value)}
+              placeholder="أخبرنا كيف يمكننا تحسين المنصة..."
+              className="input-field resize-none"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteAccountOpen(false)}
+            >
+              تراجع
+            </Button>
+            <Button
+              variant="danger"
+              loading={requestingAccountDelete}
+              onClick={handleRequestAccountDeletion}
+              icon={<Trash2 className="h-4 w-4" />}
+            >
+              تأكيد إرسال طلب الحذف
+            </Button>
+          </div>
         </div>
       </Modal>
 

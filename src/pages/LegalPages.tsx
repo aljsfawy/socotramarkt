@@ -23,12 +23,12 @@ export const PrivacyPolicyPage: React.FC = () => {
   return (
     <PageTransition className="container-market max-w-4xl py-10">
       <div className="surface-card space-y-6 p-6 sm:p-10">
-        <div className="flex items-center gap-3 border-b border-[#EDF2EE] pb-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#123D32] text-[#E9A83A]">
+        <div className="flex items-center gap-3 border-b border-[#E6EFE8] pb-5">
+          <div className="socotra-pill-green flex h-12 w-12 items-center justify-center rounded-2xl text-[#FFE066]">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#123D32]">
+            <h1 className="text-2xl font-black text-[#0D5229]">
               سياسة الخصوصية وحماية البيانات
             </h1>
             <p className="text-xs text-[#616E6A]">
@@ -71,13 +71,23 @@ export const PrivacyPolicyPage: React.FC = () => {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-extrabold text-[#123D32]">
-              4. حقوقك في تعديل أو حذف بياناتك
+            <h2 className="text-base font-extrabold text-[#0D5229]">
+              4. حقوقك في تعديل أو حذف حسابك وبياناتك نهائياً
             </h2>
             <p>
-              يمكنك في أي وقت تعديل ملفك الشخصي أو حذف إعلاناتك من داخل لوحة
-              المستخدم، أو التواصل مع إدارة المنصة لطلب أي مساعدة تتعلق بخصوصية
-              حسابك.
+              يمكنك في أي وقت تعديل ملفك الشخصي أو حذف إعلاناتك أو إرسال{' '}
+              <strong>طلب حذف الحساب وإزالة البيانات نهائياً</strong> مباشرة من داخل
+              التطبيق عبر المسار:{' '}
+              <Link to="/dashboard?tab=profile" className="font-extrabold text-[#127A37] underline">
+                حسابي ← الملف الشخصي ← طلب حذف الحساب
+              </Link>
+              ، أو بالتواصل المباشر عبر البريد الرسمي{' '}
+              <span className="font-latin font-bold" dir="ltr">
+                {identity.support_email || 'mhmdaljsfawy@gmail.com'}
+              </span>
+              . تُعالج طلبات حذف الحساب خلال مدة أقصاها 7 أيام عمل وتُحذف جميع بيانات
+              الملف الشخصي والإعلانات والصور المرتبطة بها نهائياً (باستثناء السجلات
+              المالية المطلوبة قانونياً للفواتير المعتمدة).
             </p>
           </section>
         </div>
@@ -109,12 +119,12 @@ export const TermsPage: React.FC = () => {
   return (
     <PageTransition className="container-market max-w-4xl py-10">
       <div className="surface-card space-y-6 p-6 sm:p-10">
-        <div className="flex items-center gap-3 border-b border-[#EDF2EE] pb-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#123D32] text-[#E9A83A]">
+        <div className="flex items-center gap-3 border-b border-[#E6EFE8] pb-5">
+          <div className="socotra-pill-green flex h-12 w-12 items-center justify-center rounded-2xl text-[#FFE066]">
             <FileText className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#123D32]">
+            <h1 className="text-2xl font-black text-[#0D5229]">
               الشروط والأحكام الرسمية
             </h1>
             <p className="text-xs text-[#616E6A]">

@@ -56,7 +56,8 @@ export const ListingsPage: React.FC = () => {
     section_type:
       lockedSection || (searchParams.get('section') as SectionType) || '',
     region_id: searchParams.get('region') ?? '',
-    subcategory_id: searchParams.get('sub') ?? '',
+    subcategory_id:
+      searchParams.get('subcategory') ?? searchParams.get('sub') ?? '',
     featured_only: searchParams.get('featured') === '1',
     sort: 'newest',
   }));
@@ -73,7 +74,7 @@ export const ListingsPage: React.FC = () => {
   const [locating, setLocating] = useState(false);
   const toast = useToast();
 
-  // Sync locked section changes when navigating between sections
+  // Sync locked section & URL query params when navigating between sections or subcategories
   useEffect(() => {
     setFilters((prev) => ({
       ...prev,
@@ -81,13 +82,14 @@ export const ListingsPage: React.FC = () => {
         lockedSection || (searchParams.get('section') as SectionType) || '',
       query: searchParams.get('q') ?? (lockedSection ? '' : prev.query),
       region_id: searchParams.get('region') ?? prev.region_id,
-      subcategory_id: searchParams.get('sub') ?? '',
+      subcategory_id:
+        searchParams.get('subcategory') ?? searchParams.get('sub') ?? '',
       property_type: '',
       featured_only: searchParams.get('featured') === '1',
     }));
     setPage(0);
     setViewMode('grid');
-  }, [lockedSection]);
+  }, [lockedSection, searchParams]);
 
   useEffect(() => {
     Promise.all([fetchCategories(), fetchRegions()])

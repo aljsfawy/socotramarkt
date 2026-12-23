@@ -11,6 +11,16 @@
     <priority>0.95</priority>
   </url>
   <url>
+    <loc>https://socotra-markting.com/markets</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://socotra-markting.com/app</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
     <loc>https://socotra-markting.com/socotra-guide</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
