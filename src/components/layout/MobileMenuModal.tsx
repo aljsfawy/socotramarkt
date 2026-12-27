@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
+  Compass,
   Globe,
   Headphones,
   Home,
@@ -144,6 +145,7 @@ export const MobileMenuModal: React.FC<MobileMenuModalProps> = ({
     { to: '/stores', label: isEn ? 'Stores & Offices' : 'المتاجر والمكاتب', icon: StoreIcon },
     { to: '/markets', label: isEn ? 'FX & Gold' : 'الصرف والذهب', icon: TrendingUp },
     { to: '/map', label: isEn ? 'Socotra Map' : 'خريطة سقطرى', icon: MapPin },
+    { to: '/socotra-guide', label: isEn ? 'Socotra Guide' : 'دليل سقطرى', icon: Compass },
     { to: '/app', label: isEn ? 'Mobile App' : 'تحميل التطبيق', icon: Smartphone },
     { to: user ? '/messages' : '/auth', label: isEn ? 'Messages' : 'المحادثات', icon: MessageCircle },
     { to: '/search', label: isEn ? 'Advanced Search' : 'البحث المتقدم', icon: Search },

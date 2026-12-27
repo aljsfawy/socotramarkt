@@ -6,6 +6,7 @@ import {
   Box,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   Crown,
   Edit3,
@@ -191,6 +192,7 @@ export const StoreDashboardPage: React.FC = () => {
   const [stores, setStores] = useState<Store[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<StoreTab>('overview');
+  const [storeNavDropdownOpen, setStoreNavDropdownOpen] = useState(false);
 
   const [loadingData, setLoadingData] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -737,10 +739,103 @@ export const StoreDashboardPage: React.FC = () => {
       )}
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Sidebar */}
+        {/* Sidebar (Desktop Vertical + Mobile/Tablet Professional Dropdown) */}
         <aside className="w-full shrink-0 lg:w-64">
-          <div className="surface-card p-2.5 lg:sticky lg:top-24 lg:p-3">
-            <nav className="no-scrollbar flex flex-row gap-1 overflow-x-auto lg:flex-col">
+          {/* Mobile & Tablet Clean Dropdown Menu (< lg) */}
+          <div className="relative lg:hidden">
+            {(() => {
+              const currentTab = tabs.find((t) => t.id === activeTab) || tabs[0];
+              const CurrentIcon = currentTab.icon;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setStoreNavDropdownOpen((prev) => !prev)}
+                    aria-expanded={storeNavDropdownOpen}
+                    className="surface-card flex w-full items-center justify-between gap-3 rounded-2xl border border-[#CBE6D2] bg-white px-4 py-3 text-right shadow-sm transition hover:border-[#1E8E3E]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="socotra-pill-green flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white">
+                        <CurrentIcon className="h-4.5 w-4.5 text-[#FFE066]" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[10.5px] font-bold text-[#5E7068]">
+                          أقسام لوحة المتجر ({tabs.length})
+                        </span>
+                        <span className="flex items-center gap-2 truncate text-sm font-black text-[#0D5229]">
+                          <span className="truncate">{currentTab.label}</span>
+                          {typeof currentTab.badge === 'number' && currentTab.badge > 0 && (
+                            <span className="rounded-full bg-[#FDF5E6] px-2 py-0.5 font-latin text-[11px] font-extrabold text-[#9A6708]">
+                              {currentTab.badge}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        'h-5 w-5 shrink-0 text-[#0D5229] transition-transform duration-200',
+                        storeNavDropdownOpen && 'rotate-180'
+                      )}
+                    />
+                  </button>
+
+                  {storeNavDropdownOpen && (
+                    <div className="mt-2 rounded-2xl border border-[#CBE6D2] bg-white p-2.5 shadow-[0_18px_40px_rgba(10,45,25,0.14)]">
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {tabs.map((tab) => {
+                          const Icon = tab.icon;
+                          const active = activeTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(tab.id);
+                                setStoreNavDropdownOpen(false);
+                              }}
+                              className={cn(
+                                'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-right text-xs font-extrabold transition-all',
+                                active
+                                  ? 'socotra-pill-green border-transparent text-white shadow-xs'
+                                  : 'border-[#E6F0E9] bg-[#F8FCF9] text-[#162720] hover:border-[#6BC644] hover:bg-[#EEFAEF] hover:text-[#0D5B2B]'
+                              )}
+                            >
+                              <span className="inline-flex min-w-0 items-center gap-2">
+                                <Icon
+                                  className={cn(
+                                    'h-4 w-4 shrink-0',
+                                    active ? 'text-[#FFE066]' : 'text-[#16813B]'
+                                  )}
+                                />
+                                <span className="truncate">{tab.label}</span>
+                              </span>
+                              {typeof tab.badge === 'number' && tab.badge > 0 && (
+                                <span
+                                  className={cn(
+                                    'shrink-0 rounded-full px-2 py-0.5 font-latin text-[11px] font-extrabold',
+                                    active
+                                      ? 'bg-white/20 text-white'
+                                      : 'bg-[#F6F7F5] text-[#123D32]'
+                                  )}
+                                >
+                                  {tab.badge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          {/* Desktop Vertical Sidebar (lg+) */}
+          <div className="surface-card hidden p-3 lg:sticky lg:top-24 lg:block">
+            <nav className="flex flex-col gap-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
