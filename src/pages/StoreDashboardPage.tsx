@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import {
   BadgeCheck,
   BarChart3,
+  Box,
   Building2,
   CheckCircle2,
+  Cpu,
   Crown,
   Edit3,
   ExternalLink,
@@ -24,6 +26,7 @@ import {
   Star,
   Store as StoreIcon,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   XCircle,
@@ -45,7 +48,13 @@ import {
   removeStoreMember,
   replyToStoreInquiry,
   updateStoreProductWithImages,
+  uploadStore3DModelFile,
 } from '../services/storesService';
+import {
+  DEFAULT_PLATFORM_STORE_3D_SETTINGS,
+  fetchPlatformStore3DSettings,
+  requestAI3DModelGeneration,
+} from '../services/ai3dGeneratorService';
 import {
   cancelOrder,
   confirmOrderSale,
@@ -55,6 +64,7 @@ import type {
   CurrencyType,
   Listing,
   Order,
+  PlatformStore3DSettings,
   ProductAvailability,
   ProductDisplayStyle,
   ShelfSlotType,
@@ -92,11 +102,13 @@ import {
   StorePlansManager,
 } from '../components/stores/StoreDealsAndPlansTab';
 import { StoreStoriesManager } from '../components/stores/StoreStoriesManager';
+import { StoreOwner3DStudioTab } from '../components/stores/StoreOwner3DStudioTab';
 
 type StoreTab =
   | 'overview'
   | 'orders'
   | 'products'
+  | 'showroom_3d'
   | 'stories'
   | 'deals'
   | 'plans'
@@ -216,6 +228,14 @@ export const StoreDashboardPage: React.FC = () => {
   const [prodAvail, setProdAvail] = useState<ProductAvailability>('in_stock');
   const [prodShelfSlot, setProdShelfSlot] = useState<ShelfSlotType>('right_lower');
   const [prodDisplayStyle, setProdDisplayStyle] = useState<ProductDisplayStyle>('auto');
+  const [prodModel3DUrl, setProdModel3DUrl] = useState('');
+  const [prodModelStoragePath, setProdModelStoragePath] = useState('');
+  const [prodModelScale, setProdModelScale] = useState('1');
+  const [prodModelRotationY, setProdModelRotationY] = useState('0');
+  const [uploadingModel3D, setUploadingModel3D] = useState(false);
+  const [requestingAI3D, setRequestingAI3D] = useState(false);
+  const [platform3DSettings, setPlatform3DSettings] =
+    useState<PlatformStore3DSettings>(DEFAULT_PLATFORM_STORE_3D_SETTINGS);
   const [prodExistingImages, setProdExistingImages] = useState<StoreImage[]>([]);
   const [prodRemovedIds, setProdRemovedIds] = useState<string[]>([]);
   const [prodRemovedPaths, setProdRemovedPaths] = useState<string[]>([]);
@@ -226,6 +246,10 @@ export const StoreDashboardPage: React.FC = () => {
   // Delete Product Confirm
   const [deleteProdTarget, setDeleteProdTarget] = useState<StoreProduct | null>(null);
   const [deletingProd, setDeletingProd] = useState(false);
+
+  useEffect(() => {
+    fetchPlatformStore3DSettings().then(setPlatform3DSettings).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -298,6 +322,10 @@ export const StoreDashboardPage: React.FC = () => {
     setProdDisplayStyle(
       activeStore?.business_type === 'clothing' ? 'clothing_hanger' : 'auto'
     );
+    setProdModel3DUrl('');
+    setProdModelStoragePath('');
+    setProdModelScale('1');
+    setProdModelRotationY('0');
     setProdExistingImages([]);
     setProdRemovedIds([]);
     setProdRemovedPaths([]);
@@ -317,6 +345,10 @@ export const StoreDashboardPage: React.FC = () => {
     setProdAvail(prod.availability_status);
     setProdShelfSlot(prod.shelf_slot || 'right_lower');
     setProdDisplayStyle(prod.display_style || 'auto');
+    setProdModel3DUrl(prod.model_3d_url || '');
+    setProdModelStoragePath(prod.model_storage_path || '');
+    setProdModelScale(String(prod.model_scale ?? 1));
+    setProdModelRotationY(String(prod.model_rotation_y ?? 0));
     setProdExistingImages(prod.images || []);
     setProdRemovedIds([]);
     setProdRemovedPaths([]);
@@ -353,6 +385,10 @@ export const StoreDashboardPage: React.FC = () => {
       availability_status: prodAvail,
       shelf_slot: prodShelfSlot,
       display_style: prodDisplayStyle,
+      model_3d_url: prodModel3DUrl.trim() || null,
+      model_storage_path: prodModelStoragePath.trim() || null,
+      model_scale: Math.min(3, Math.max(0.25, Number(prodModelScale) || 1)),
+      model_rotation_y: Number(prodModelRotationY) || 0,
     };
 
     setSavingProduct(true);
@@ -519,6 +555,11 @@ export const StoreDashboardPage: React.FC = () => {
       label: 'إدارة المنتجات',
       icon: Package,
       badge: products.length,
+    },
+    {
+      id: 'showroom_3d',
+      label: 'إدارة المتجر 3D',
+      icon: Box,
     },
     {
       id: 'stories',
@@ -1033,6 +1074,22 @@ export const StoreDashboardPage: React.FC = () => {
                 </div>
               )}
 
+              {/* 3D STORE STUDIO MANAGEMENT TAB */}
+              {activeTab === 'showroom_3d' && user?.id && (
+                <StoreOwner3DStudioTab
+                  store={activeStore}
+                  userId={user.id}
+                  products={products}
+                  onStoreUpdated={(updated) => {
+                    setStores((prev) =>
+                      prev.map((s) => (s.id === updated.id ? updated : s))
+                    );
+                  }}
+                  onAddProduct={openAddProductModal}
+                  onEditProduct={openEditProductModal}
+                />
+              )}
+
               {/* PRODUCTS MANAGEMENT */}
               {activeTab === 'products' && (
                 <div className="space-y-4">
@@ -1119,6 +1176,11 @@ export const StoreDashboardPage: React.FC = () => {
                                     prod.shelf_slot || 'right_lower'
                                   ]}
                                 </span>
+                                {prod.model_3d_url && (
+                                  <span className="rounded-full border border-[#E9A83A]/40 bg-[#FFF8E1] px-2 py-0.5 text-[10px] font-black text-[#8A5A00]">
+                                    🧊 مجسم 3D (GLB)
+                                  </span>
+                                )}
                               </div>
 
                               <h3 className="truncate text-base font-extrabold text-[#123D32]">
@@ -1726,6 +1788,172 @@ export const StoreDashboardPage: React.FC = () => {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Real 3D Model (.glb / .gltf) Uploader + Scale & Rotation + Honest AI 3D Generator */}
+            <div className="space-y-2.5 rounded-xl border border-[#CBE6D2] bg-white p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black text-[#0D5229]">
+                    🧊 نموذج المنتج ثلاثي الأبعاد الحقيقي (GLB / glTF)
+                  </p>
+                  <p className="text-[10px] text-[#5B7065]">
+                    ارفع ملف <span className="font-latin">.glb</span> أو{' '}
+                    <span className="font-latin">.gltf</span> (بحد أقصى{' '}
+                    {platform3DSettings.max_model_3d_size_mb} MB) ليظهر المنتج كمجسم حقيقي قابل للدوران 360° على الرف.
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0E6431] px-3 py-1.5 text-[11px] font-black text-white hover:bg-[#0A4E26]">
+                  <Upload className="h-3.5 w-3.5 text-[#FFE066]" />
+                  {uploadingModel3D ? 'جاري رفع المجسم...' : 'رفع ملف GLB / glTF'}
+                  <input
+                    type="file"
+                    accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !user?.id) return;
+                      setUploadingModel3D(true);
+                      try {
+                        const res = await uploadStore3DModelFile(
+                          user.id,
+                          file,
+                          platform3DSettings.max_model_3d_size_mb
+                        );
+                        setProdModel3DUrl(res.publicUrl);
+                        setProdModelStoragePath(res.storagePath);
+                        toast.success('تم رفع المجسم ثلاثي الأبعاد (GLB) بنجاح!');
+                      } catch (err) {
+                        toast.error(
+                          'تعذر رفع المجسم ثلاثي الأبعاد',
+                          err instanceof Error ? err.message : undefined
+                        );
+                      } finally {
+                        setUploadingModel3D(false);
+                        e.target.value = '';
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {prodModel3DUrl ? (
+                <div className="space-y-2 rounded-xl bg-[#EEF9F1] p-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-extrabold text-[#0D5229]">
+                      ✓ تم ربط مجسم 3D حقيقي بهذا المنتج
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProdModel3DUrl('');
+                        setProdModelStoragePath('');
+                      }}
+                      className="font-bold text-red-600 hover:underline"
+                    >
+                      إزالة المجسم
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 flex items-center justify-between text-[10px] font-bold text-[#123D32]">
+                        <span>حجم المجسم على الرف</span>
+                        <span className="font-latin font-black text-[#0E6431]">
+                          {prodModelScale}x
+                        </span>
+                      </label>
+                      <input
+                        type="range"
+                        min={0.5}
+                        max={2}
+                        step={0.1}
+                        value={prodModelScale}
+                        onChange={(e) => setProdModelScale(e.target.value)}
+                        className="w-full accent-[#0E6431]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 flex items-center justify-between text-[10px] font-bold text-[#123D32]">
+                        <span>اتجاه دوران المجسم</span>
+                        <span className="font-latin font-black text-[#0E6431]">
+                          {prodModelRotationY}°
+                        </span>
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={360}
+                        step={15}
+                        value={prodModelRotationY}
+                        onChange={(e) => setProdModelRotationY(e.target.value)}
+                        className="w-full accent-[#0E6431]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[10px] font-semibold text-[#6B7E74]">
+                  إذا لم ترفع ملف GLB الآن، سيُعرض المنتج بصوره مؤقتاً على الرف مع توضيح ذلك للزبون دون ادعاء أنه مجسم 3D.
+                </p>
+              )}
+
+              {/* Honest AI Product 3D Generator Panel */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#DCE8DF] bg-[#FAFDFB] px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <Cpu className="h-4 w-4 shrink-0 text-[#208568]" />
+                  <div>
+                    <p className="text-[11px] font-extrabold text-[#123D32]">
+                      تحويل صور المنتج إلى مجسم 3D بالذكاء الاصطناعي (AI 3D)
+                    </p>
+                    <p className="text-[10px] text-[#5E7068]">
+                      {platform3DSettings.ai_3d_enabled &&
+                      platform3DSettings.ai_3d_provider !== 'none'
+                        ? `مربوط بمزود: ${platform3DSettings.ai_3d_provider.toUpperCase()}`
+                        : 'غير مربوط بمزود AI خارجي بعد (Meshy / Tripo3D) — يتطلب تفعيل المفتاح من لوحة الإدارة.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={
+                    requestingAI3D ||
+                    !platform3DSettings.ai_3d_enabled ||
+                    platform3DSettings.ai_3d_provider === 'none'
+                  }
+                  onClick={async () => {
+                    const sourceImage = prodExistingImages[0]?.image_url;
+                    if (!sourceImage) {
+                      toast.info(
+                        'احفظ المنتج مع صورة واضحة أولاً، ثم اضغط إنشاء المجسم بالذكاء الاصطناعي.'
+                      );
+                      return;
+                    }
+                    setRequestingAI3D(true);
+                    try {
+                      const res = await requestAI3DModelGeneration({
+                        imageUrl: sourceImage,
+                        productId: editingProduct?.id,
+                        provider:
+                          platform3DSettings.ai_3d_provider === 'tripo'
+                            ? 'tripo'
+                            : 'meshy',
+                      });
+                      if (!res.ok) {
+                        toast.error('تعذر التحويل بالذكاء الاصطناعي', res.message);
+                      } else {
+                        if (res.modelUrl) setProdModel3DUrl(res.modelUrl);
+                        toast.success('تم إرسال الطلب بنجاح', res.message);
+                      }
+                    } finally {
+                      setRequestingAI3D(false);
+                    }
+                  }}
+                  className="rounded-full border border-[#CBE6D2] bg-white px-3 py-1 text-[10px] font-extrabold text-[#0D5229] transition hover:bg-[#EEFAEF] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {requestingAI3D ? 'جاري الإرسال...' : 'توليد 3D بالذكاء الاصطناعي'}
+                </button>
               </div>
             </div>
           </div>

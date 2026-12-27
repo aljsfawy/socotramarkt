@@ -304,6 +304,14 @@ export interface StoreShowroom3DConfig {
   owner_greeting?: string | null;
 }
 
+export interface PlatformStore3DSettings {
+  max_model_3d_size_mb: number;
+  approved_templates: Exclude<ShowroomDecorTheme, 'auto'>[];
+  ai_3d_enabled: boolean;
+  ai_3d_provider: 'none' | 'meshy' | 'tripo';
+  ai_3d_note: string;
+}
+
 export interface StoreProduct {
   id: string;
   store_id: string;
@@ -316,6 +324,10 @@ export interface StoreProduct {
   availability_status: ProductAvailability;
   shelf_slot?: ShelfSlotType | null;
   display_style?: ProductDisplayStyle | null;
+  model_3d_url?: string | null;
+  model_storage_path?: string | null;
+  model_scale?: number | null;
+  model_rotation_y?: number | null;
   status: StoreProductStatus;
   rejection_reason: string | null;
   is_featured: boolean;

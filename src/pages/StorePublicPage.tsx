@@ -54,7 +54,6 @@ import type {
 } from '../types/database';
 import {
   BUSINESS_TYPE_LABELS,
-  PRODUCT_AVAILABILITY_META,
   STORE_KIND_LABELS,
   STORE_STATUS_META,
 } from '../lib/constants';
@@ -74,6 +73,12 @@ import { SocotraMap } from '../components/listings/SocotraMap';
 const LazyStoreVirtualShopfront = lazy(() =>
   import('../components/stores/StoreVirtualShopfront').then((m) => ({
     default: m.StoreVirtualShopfront,
+  }))
+);
+
+const LazyProduct360ViewerModal = lazy(() =>
+  import('../components/stores/Product360ViewerModal').then((m) => ({
+    default: m.Product360ViewerModal,
   }))
 );
 
@@ -525,6 +530,26 @@ export const StorePublicPage: React.FC = () => {
                     store.cover_url ||
                     null,
                 });
+              }}
+              onBuyNow={(prod) => {
+                addToCart({
+                  itemType: 'store_product',
+                  productId: prod.id,
+                  storeId: store.id,
+                  storeName: store.name,
+                  sellerId: store.owner_id,
+                  title: prod.title,
+                  unitPrice: prod.price,
+                  currency: prod.currency,
+                  quantity: 1,
+                  maxQuantity: Math.max(1, prod.quantity),
+                  imageUrl:
+                    prod.images?.find((x) => x.is_cover)?.image_url ||
+                    prod.images?.[0]?.image_url ||
+                    store.cover_url ||
+                    null,
+                });
+                openCart();
               }}
               onInspectProduct={(prod) => setSelectedProduct(prod)}
               onInquireProduct={(prod) => {
@@ -1214,132 +1239,62 @@ export const StorePublicPage: React.FC = () => {
         )}
       </div>
 
-      {/* Product Detail Quick Modal */}
-      <Modal
-        isOpen={Boolean(selectedProduct)}
-        onClose={() => setSelectedProduct(null)}
-        title={selectedProduct?.title}
-        subtitle={store.name}
-        size="lg"
-      >
-        {selectedProduct && (
-          <div className="space-y-5">
-            {selectedProduct.images && selectedProduct.images.length > 0 && (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {selectedProduct.images.map((img) => (
-                  <img
-                    key={img.id}
-                    src={img.image_url}
-                    alt={selectedProduct.title}
-                    className="aspect-[4/3] w-full rounded-xl border border-[#DCE4DF] object-cover"
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-latin text-2xl font-black text-[#123D32]">
-                {formatPrice(selectedProduct.price, selectedProduct.currency)}
-              </p>
-              <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-bold',
-                    PRODUCT_AVAILABILITY_META[selectedProduct.availability_status]
-                      .colorClass
-                  )}
-                >
-                  {
-                    PRODUCT_AVAILABILITY_META[selectedProduct.availability_status]
-                      .label
-                  }
-                </span>
-                <Badge>الكمية المتاحة: {selectedProduct.quantity}</Badge>
-              </div>
-            </div>
-
-            {selectedProduct.description && (
-              <p className="whitespace-pre-line text-sm leading-7 text-[#252B29]">
-                {selectedProduct.description}
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-2 border-t border-[#EDF2EE] pt-4">
-              {selectedProduct.quantity > 0 &&
-              selectedProduct.availability_status !== 'out_of_stock' ? (
-                <Button
-                  variant="accent"
-                  className="flex-1"
-                  onClick={() => {
-                    addToCart({
-                      itemType: 'store_product',
-                      productId: selectedProduct.id,
-                      storeId: store.id,
-                      storeName: store.name,
-                      sellerId: store.owner_id,
-                      title: selectedProduct.title,
-                      unitPrice: selectedProduct.price,
-                      currency: selectedProduct.currency,
-                      quantity: 1,
-                      maxQuantity: selectedProduct.quantity,
-                      imageUrl:
-                        selectedProduct.images?.find((i) => i.is_cover)
-                          ?.image_url ||
-                        selectedProduct.images?.[0]?.image_url ||
-                        null,
-                    });
-                    setSelectedProduct(null);
-                    openCart();
-                  }}
-                  icon={<ShoppingCart className="h-4 w-4" />}
-                >
-                  إضافة للسلة وإتمام الطلب
-                </Button>
-              ) : (
-                <div className="w-full rounded-xl border border-red-200 bg-red-50 py-2.5 text-center text-xs font-black text-red-700">
-                  ✓ تم البيع / نفد المخزون
-                </div>
-              )}
-              <a
-                href={buildWhatsAppLink(
-                  whatsappNumber,
-                  `${selectedProduct.title} (${store.name})`,
-                  window.location.href
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1"
-              >
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  icon={<MessageCircle className="h-4 w-4" />}
-                >
-                  اطلب عبر واتساب
-                </Button>
-              </a>
-              <Button
-                variant="primary"
-                className="flex-1"
-                onClick={() => {
-                  const target = selectedProduct;
-                  setSelectedProduct(null);
-                  if (!user) {
-                    toast.info('سجّل دخولك أولاً لإرسال استفسار');
-                    navigate('/auth');
-                    return;
-                  }
-                  setInquiryProduct(target);
-                  setInquiryOpen(true);
-                }}
-                icon={<MessageSquare className="h-4 w-4" />}
-              >
-                استفسار داخل المنصة
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      {/* Interactive 360° Product Viewer & Buy Now Modal */}
+      {selectedProduct && (
+        <Suspense fallback={null}>
+          <LazyProduct360ViewerModal
+            product={selectedProduct}
+            store={store}
+            onClose={() => setSelectedProduct(null)}
+            onAddToCart={(prod) => {
+              addToCart({
+                itemType: 'store_product',
+                productId: prod.id,
+                storeId: store.id,
+                storeName: store.name,
+                sellerId: store.owner_id,
+                title: prod.title,
+                unitPrice: prod.price,
+                currency: prod.currency,
+                quantity: 1,
+                maxQuantity: Math.max(1, prod.quantity),
+                imageUrl:
+                  prod.images?.find((i) => i.is_cover)?.image_url ||
+                  prod.images?.[0]?.image_url ||
+                  null,
+              });
+            }}
+            onBuyNow={(prod) => {
+              addToCart({
+                itemType: 'store_product',
+                productId: prod.id,
+                storeId: store.id,
+                storeName: store.name,
+                sellerId: store.owner_id,
+                title: prod.title,
+                unitPrice: prod.price,
+                currency: prod.currency,
+                quantity: 1,
+                maxQuantity: Math.max(1, prod.quantity),
+                imageUrl:
+                  prod.images?.find((i) => i.is_cover)?.image_url ||
+                  prod.images?.[0]?.image_url ||
+                  null,
+              });
+              openCart();
+            }}
+            onAskSeller={(prod) => {
+              if (!user) {
+                toast.info('سجّل دخولك أولاً لإرسال استفسار');
+                navigate('/auth');
+                return;
+              }
+              setInquiryProduct(prod);
+              setInquiryOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Store Inquiry Modal */}
       <Modal

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +19,7 @@ import {
   ShoppingCart,
   Store as StoreIcon,
   X,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -41,6 +43,7 @@ interface StoreVirtualShopfrontProps {
   cartCount?: number;
   onOpenCart?: () => void;
   onAddToCart: (product: StoreProduct) => void;
+  onBuyNow?: (product: StoreProduct) => void;
   onInquireProduct: (product: StoreProduct) => void;
   onInspectProduct?: (product: StoreProduct) => void;
   onOpenLiveChat: () => void;
@@ -564,7 +567,8 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
   cartCount = 0,
   onOpenCart,
   onAddToCart,
-  onInquireProduct,
+  onBuyNow,
+  onInquireProduct: _onInquireProduct,
   onInspectProduct,
   onOpenHelp,
   onBackToStores,
@@ -790,6 +794,8 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
   const productWorldPosRef = useRef<
     Map<string, { pos: THREE.Vector3; normal: THREE.Vector3 }>
   >(new Map());
+  const selectedProductIdRef = useRef<string | null>(null);
+  selectedProductIdRef.current = selectedProduct?.id ?? null;
 
   const applyCameraPreset = (presetId: CameraPresetId) => {
     setActivePreset(presetId);
@@ -874,20 +880,28 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     let ro: ResizeObserver | null = null;
     let rafId = 0;
     let cleanupListeners: (() => void) | null = null;
+    let sceneCancelled = false;
 
     productWorldPosRef.current.clear();
 
     try {
+      const isLowEndDevice =
+        typeof navigator !== 'undefined' &&
+        (navigator.hardwareConcurrency || 4) <= 4 &&
+        window.innerWidth < 768;
+
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isLowEndDevice,
         alpha: false,
-        powerPreference: 'high-performance',
+        powerPreference: isLowEndDevice ? 'default' : 'high-performance',
       });
 
       const width = container.clientWidth || 960;
       const height = container.clientHeight || 540;
       renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.25 : 2)
+      );
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -932,7 +946,8 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       const keyLight = new THREE.DirectionalLight(0xfff6e5, 1.05);
       keyLight.position.set(3.5, ch * 2.1, dh * 2.2);
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
+      const shadowRes = isLowEndDevice ? 512 : 1024;
+      keyLight.shadow.mapSize.set(shadowRes, shadowRes);
       scene.add(keyLight);
 
       const warmLightColor = isTechDecor ? 0xd8f3ff : 0xffe8b5;
@@ -1665,6 +1680,16 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       const swayingGarments: THREE.Object3D[] = [];
       const occupiedKeys = new Set<string>();
       const cardScale = bays >= 5 ? 0.84 : 0.92;
+      const gltfLoader = new GLTFLoader();
+
+      // Golden glowing selection highlight ring that snaps under the currently clicked product!
+      const selectionRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.42, 0.032, 12, 36),
+        new THREE.MeshBasicMaterial({ color: '#FFE066' })
+      );
+      selectionRing.rotation.x = Math.PI / 2;
+      selectionRing.visible = false;
+      scene.add(selectionRing);
 
       slotAssignments.forEach(({ product, slot, indexInSlot }) => {
         const coord = slotCoords[slot]?.[indexInSlot];
@@ -1677,6 +1702,83 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           null;
         const priceText = formatPrice(product.price, product.currency);
         const preferredStyle: ProductDisplayStyle = product.display_style ?? 'auto';
+
+        // REAL GLB / glTF 3D PRODUCT MODEL PATH!
+        if (product.model_3d_url) {
+          const modelGroup = new THREE.Group();
+          modelGroup.position.set(...coord.surfacePos);
+          const extraRotRad =
+            ((Number(product.model_rotation_y) || 0) * Math.PI) / 180;
+          modelGroup.rotation.y = coord.rotY + extraRotRad;
+
+          // Subtle luxury plinth + shelf price tag ready immediately while GLB streams in
+          const plinth = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.35, 0.045, 22),
+            goldMat
+          );
+          plinth.position.set(0, 0.022, 0);
+          modelGroup.add(plinth);
+          clickableProductMeshes.push(plinth);
+          meshToProduct.set(plinth, product);
+
+          const shelfTag = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.46, 0.14),
+            new THREE.MeshBasicMaterial({
+              map: createShelfPriceTagTexture(priceText, product.title, decor),
+            })
+          );
+          shelfTag.position.set(0, -0.043, 0.42);
+          shelfTag.rotation.x = -0.22;
+          modelGroup.add(shelfTag);
+
+          scene.add(modelGroup);
+
+          productWorldPosRef.current.set(product.id, {
+            pos: new THREE.Vector3(...coord.surfacePos),
+            normal: new THREE.Vector3(...coord.normal),
+          });
+
+          const userScale = THREE.MathUtils.clamp(
+            Number(product.model_scale) || 1,
+            0.35,
+            2.4
+          );
+
+          gltfLoader.load(
+            product.model_3d_url,
+            (gltf) => {
+              if (sceneCancelled) return;
+              const root = gltf.scene;
+              const rawBox = new THREE.Box3().setFromObject(root);
+              const size = rawBox.getSize(new THREE.Vector3());
+              const maxDim = Math.max(size.x, size.y, size.z) || 1;
+              const targetSize = 0.68 * cardScale * userScale;
+              root.scale.setScalar(targetSize / maxDim);
+
+              const fittedBox = new THREE.Box3().setFromObject(root);
+              const center = fittedBox.getCenter(new THREE.Vector3());
+              root.position.x -= center.x;
+              root.position.z -= center.z;
+              root.position.y -= fittedBox.min.y - 0.045;
+
+              root.traverse((child) => {
+                if ((child as THREE.Mesh).isMesh) {
+                  const m = child as THREE.Mesh;
+                  m.castShadow = true;
+                  m.receiveShadow = true;
+                  clickableProductMeshes.push(m);
+                  meshToProduct.set(m, product);
+                }
+              });
+              modelGroup.add(root);
+            },
+            undefined,
+            () => {
+              // Silent fallback: keep plinth & price tag clickable if remote GLB fails
+            }
+          );
+          return;
+        }
 
         let effectiveStyle: Exclude<ProductDisplayStyle, 'auto'> = 'shelf_box';
         if (preferredStyle !== 'auto') {
@@ -2063,12 +2165,25 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           speechBubbleMesh.position.y = 2.52 + Math.sin(t * 2.5) * 0.035;
         }
 
+        // Highlight selected product with pulsing golden ring!
+        const selId = selectedProductIdRef.current;
+        if (selId && productWorldPosRef.current.has(selId)) {
+          const loc = productWorldPosRef.current.get(selId)!;
+          selectionRing.visible = true;
+          selectionRing.position.set(loc.pos.x, loc.pos.y + 0.06, loc.pos.z);
+          const pulse = 1 + Math.sin(t * 4.5) * 0.08;
+          selectionRing.scale.set(pulse, pulse, 1);
+        } else {
+          selectionRing.visible = false;
+        }
+
         activeControls.update();
         activeRenderer.render(scene, camera);
       };
       animate();
 
       cleanupListeners = () => {
+        sceneCancelled = true;
         activeControls.removeEventListener('start', stopLerp);
         activeRenderer.domElement.removeEventListener('pointerdown', onPointerDown);
         activeRenderer.domElement.removeEventListener('pointerup', onPointerUp);
@@ -2570,9 +2685,20 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
               className="h-16 w-16 shrink-0 rounded-xl object-cover"
             />
             <div className="min-w-0 flex-1 text-right">
-              <p className="truncate text-xs font-black text-[#0D5229]">
-                {selectedProduct.title}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-xs font-black text-[#0D5229]">
+                  {selectedProduct.title}
+                </p>
+                <span
+                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-black ${
+                    selectedProduct.model_3d_url
+                      ? 'bg-[#E5FAD2] text-[#0D5B2B]'
+                      : 'bg-[#F3F5F4] text-[#5B7065]'
+                  }`}
+                >
+                  {selectedProduct.model_3d_url ? '🧊 3D GLB' : '🖼️ صور'}
+                </span>
+              </div>
               <p className="mt-0.5 font-latin text-sm font-black text-[#14813B]">
                 {formatPrice(selectedProduct.price, selectedProduct.currency)}
               </p>
@@ -2583,39 +2709,44 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
                     نفد المخزون / محجوز
                   </span>
                 ) : (
+                  <>
+                    {onBuyNow && (
+                      <button
+                        type="button"
+                        onClick={() => onBuyNow(selectedProduct)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#E9A83A] px-3 py-1 text-[11px] font-black text-[#123D32] shadow-xs hover:brightness-105"
+                      >
+                        <Zap className="h-3 w-3" />
+                        شراء الآن
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onAddToCart(selectedProduct)}
+                      className="socotra-pill-green inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black text-white"
+                    >
+                      <ShoppingCart className="h-3 w-3" />
+                      للسلة ({selectedProduct.quantity})
+                    </button>
+                  </>
+                )}
+                {onInspectProduct && (
                   <button
                     type="button"
-                    onClick={() => onAddToCart(selectedProduct)}
-                    className="socotra-pill-green inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black text-white"
+                    onClick={() => onInspectProduct(selectedProduct)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#35A645] bg-[#EEFAEF] px-2.5 py-1 text-[11px] font-extrabold text-[#0D5229]"
                   >
-                    <ShoppingCart className="h-3 w-3" />
-                    أضف للسلة (المتاح: {selectedProduct.quantity})
+                    <Eye className="h-3 w-3" />
+                    معاينة 360°
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => openShopkeeperChat(selectedProduct)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#35A645] bg-[#EEFAEF] px-2.5 py-1 text-[11px] font-extrabold text-[#0D5229]"
-                >
-                  <MessageSquare className="h-3 w-3" />
-                  اسأل البائع
-                </button>
-                {onInspectProduct && (
-                  <button
-                    type="button"
-                    onClick={() => onInspectProduct(selectedProduct)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#D4E9DA] bg-[#F4FAF5] px-2.5 py-1 text-[11px] font-bold text-[#0D5229]"
-                  >
-                    <Eye className="h-3 w-3" />
-                    التفاصيل
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onInquireProduct(selectedProduct)}
                   className="inline-flex items-center gap-1 rounded-full border border-[#D4E9DA] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0D5229]"
                 >
-                  استفسار
+                  <MessageSquare className="h-3 w-3" />
+                  البائع
                 </button>
               </div>
             </div>

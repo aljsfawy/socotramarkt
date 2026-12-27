@@ -167,6 +167,7 @@ import { SubscriptionsAdminTab } from '../components/admin/SubscriptionsAdminTab
 import { StoriesAdminTab } from '../components/admin/StoriesAdminTab';
 import { AppAndStorageAdminTab } from '../components/admin/AppAndStorageAdminTab';
 import { Store3DCustomizerModal } from '../components/stores/Store3DCustomizerModal';
+import { Admin3DGovernanceCard } from '../components/admin/Admin3DGovernanceCard';
 import { resolveStoreShowroom3D } from '../lib/showroom3d';
 
 type AdminTab =
@@ -1946,7 +1947,9 @@ export const AdminDashboardPage: React.FC = () => {
 
               {/* STORES & REAL ESTATE OFFICES MODERATION */}
               {activeTab === 'stores' && (
-                <div className="surface-card overflow-x-auto">
+                <div>
+                  {user?.id && <Admin3DGovernanceCard adminId={user.id} />}
+                  <div className="surface-card overflow-x-auto">
                   <div className="border-b border-[#DCE4DF] p-5">
                     <h2 className="text-lg font-extrabold text-[#123D32]">
                       مراجعة وتوثيق المتاجر والمكاتب العقارية ({stores.length})
@@ -2123,6 +2126,7 @@ export const AdminDashboardPage: React.FC = () => {
                       })}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
 
@@ -2153,7 +2157,17 @@ export const AdminDashboardPage: React.FC = () => {
                         return (
                           <tr key={prod.id}>
                             <td className="px-4 py-3 font-bold text-[#123D32]">
-                              {prod.title}
+                              <p>{prod.title}</p>
+                              {prod.model_3d_url && (
+                                <a
+                                  href={prod.model_3d_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#E9A83A]/40 bg-[#FFF8E1] px-2 py-0.5 text-[10px] font-black text-[#8A5A00] hover:underline"
+                                >
+                                  🧊 مجسم 3D (GLB) ↗
+                                </a>
+                              )}
                             </td>
                             <td className="px-4 py-3 text-xs">
                               {prod.store ? (

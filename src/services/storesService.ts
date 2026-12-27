@@ -19,6 +19,7 @@ import type {
   StoreMemberRole,
   StoreProduct,
   StoreReview,
+  StoreShowroom3DConfig,
 } from '../types/database';
 
 const STORE_SELECT = `
@@ -398,6 +399,82 @@ export async function fetchStoreProducts(
   );
 }
 
+export async function uploadStore3DModelFile(
+  userId: string,
+  file: File,
+  maxSizeMb = 12
+): Promise<{ publicUrl: string; storagePath: string }> {
+  const lower = file.name.toLowerCase();
+  if (!lower.endsWith('.glb') && !lower.endsWith('.gltf')) {
+    throw new Error('يرجى رفع ملف ثلاثي الأبعاد بصيغة GLB أو GLTF فقط');
+  }
+  const maxBytes = maxSizeMb * 1024 * 1024;
+  if (file.size > maxBytes) {
+    throw new Error(
+      `حجم ملف المجسم (${(file.size / 1024 / 1024).toFixed(1)} MB) يتجاوز الحد الأقصى المسموح (${maxSizeMb} MB)`
+    );
+  }
+
+  const ext = lower.endsWith('.gltf') ? 'gltf' : 'glb';
+  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const storagePath = `${userId}/models-3d/${fileName}`;
+  const contentType =
+    ext === 'glb' ? 'model/gltf-binary' : 'model/gltf+json';
+
+  const { error } = await supabase.storage
+    .from(STORE_MEDIA_BUCKET)
+    .upload(storagePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType,
+    });
+
+  if (error) {
+    // Fallback with generic binary mime if bucket mime list wasn't updated yet
+    if (/mime|type/i.test(error.message || '')) {
+      const retry = await supabase.storage
+        .from(STORE_MEDIA_BUCKET)
+        .upload(storagePath, file, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: 'application/octet-stream',
+        });
+      if (retry.error) throw retry.error;
+    } else {
+      throw error;
+    }
+  }
+
+  const { data } = supabase.storage
+    .from(STORE_MEDIA_BUCKET)
+    .getPublicUrl(storagePath);
+
+  return { publicUrl: data.publicUrl, storagePath };
+}
+
+export async function updateStoreShowroom3DForOwner(params: {
+  storeId: string;
+  existingExtraInfo?: Record<string, unknown> | null;
+  config: StoreShowroom3DConfig;
+}): Promise<Store> {
+  const nextExtraInfo: Record<string, unknown> = {
+    ...(params.existingExtraInfo && typeof params.existingExtraInfo === 'object'
+      ? params.existingExtraInfo
+      : {}),
+    showroom_3d: params.config,
+  };
+
+  const { data, error } = await supabase
+    .from('stores')
+    .update({ extra_info: nextExtraInfo })
+    .eq('id', params.storeId)
+    .select(STORE_SELECT)
+    .single();
+
+  if (error) throw error;
+  return data as Store;
+}
+
 export interface UpsertStoreProductPayload {
   category_id: string | null;
   title: string;
@@ -408,6 +485,10 @@ export interface UpsertStoreProductPayload {
   availability_status: ProductAvailability;
   shelf_slot?: ShelfSlotType | null;
   display_style?: ProductDisplayStyle | null;
+  model_3d_url?: string | null;
+  model_storage_path?: string | null;
+  model_scale?: number | null;
+  model_rotation_y?: number | null;
 }
 
 export async function createStoreProductWithImages(params: {
@@ -427,9 +508,22 @@ export async function createStoreProductWithImages(params: {
     .select('*')
     .single();
 
-  // Graceful fallback if migration 021 (shelf_slot/display_style) has not been applied yet
-  if (error && /shelf_slot|display_style/i.test(error.message || '')) {
-    const { shelf_slot: _s, display_style: _d, ...basePayload } = params.payload;
+  // Graceful fallback if migrations 021/023 (shelf_slot/model_3d_url) have not been applied yet
+  if (
+    error &&
+    /shelf_slot|display_style|model_3d_url|model_storage_path|model_scale|model_rotation_y/i.test(
+      error.message || ''
+    )
+  ) {
+    const {
+      shelf_slot: _s,
+      display_style: _d,
+      model_3d_url: _m,
+      model_storage_path: _mp,
+      model_scale: _ms,
+      model_rotation_y: _mr,
+      ...basePayload
+    } = params.payload;
     const retry = await supabase
       .from('store_products')
       .insert({
@@ -483,8 +577,21 @@ export async function updateStoreProductWithImages(params: {
     .from('store_products')
     .update(params.payload)
     .eq('id', params.productId);
-  if (error && /shelf_slot|display_style/i.test(error.message || '')) {
-    const { shelf_slot: _s, display_style: _d, ...basePayload } = params.payload;
+  if (
+    error &&
+    /shelf_slot|display_style|model_3d_url|model_storage_path|model_scale|model_rotation_y/i.test(
+      error.message || ''
+    )
+  ) {
+    const {
+      shelf_slot: _s,
+      display_style: _d,
+      model_3d_url: _m,
+      model_storage_path: _mp,
+      model_scale: _ms,
+      model_rotation_y: _mr,
+      ...basePayload
+    } = params.payload;
     const retry = await supabase
       .from('store_products')
       .update(basePayload)
