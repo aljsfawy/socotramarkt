@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   Bath,
   BedDouble,
   Building,
@@ -281,27 +282,41 @@ export const ListingDetailsPage: React.FC = () => {
 
   return (
     <PageTransition className="container-market py-6 sm:py-8">
-      {/* Breadcrumb */}
-      <nav
-        aria-label="مسار التنقل"
-        className="mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#616E6A]"
-      >
-        <Link to="/" className="hover:text-[#123D32]">
-          الرئيسية
-        </Link>
-        <span>/</span>
-        <Link to={sectionMeta.route} className="hover:text-[#123D32]">
-          {sectionMeta.titleAr}
-        </Link>
-        {listing.subcategory && (
-          <>
-            <span>/</span>
-            <span>{listing.subcategory.name_ar}</span>
-          </>
-        )}
-        <span>/</span>
-        <span className="truncate text-[#123D32]">{listing.title}</span>
-      </nav>
+      {/* Back Button + Breadcrumb */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) navigate(-1);
+            else navigate(sectionMeta.route);
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#CBE6D2] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0D5229] shadow-xs transition hover:bg-[#EEFAEF]"
+        >
+          <ArrowRight className="h-3.5 w-3.5" />
+          رجوع لنفس المكان
+        </button>
+
+        <nav
+          aria-label="مسار التنقل"
+          className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#616E6A]"
+        >
+          <Link to="/" className="hover:text-[#123D32]">
+            الرئيسية
+          </Link>
+          <span>/</span>
+          <Link to={sectionMeta.route} className="hover:text-[#123D32]">
+            {sectionMeta.titleAr}
+          </Link>
+          {listing.subcategory && (
+            <>
+              <span>/</span>
+              <span>{listing.subcategory.name_ar}</span>
+            </>
+          )}
+          <span>/</span>
+          <span className="truncate text-[#123D32]">{listing.title}</span>
+        </nav>
+      </div>
 
       {/* Moderation Status Alert for Owner / Admin */}
       {(isOwner || isAdmin) && listing.status !== 'approved' && (

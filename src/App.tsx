@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import { trackPageVisit } from './services/analyticsService';
+import { useSmartScrollRestoration } from './hooks/useSmartScrollRestoration';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { FavoritesProvider } from './contexts/FavoritesContext';
@@ -86,18 +87,17 @@ const RouteLoadingFallback: React.FC = () => (
 
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
+  useSmartScrollRestoration();
 
   useEffect(() => {
     trackPageVisit(location.pathname);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
   return (
     <CyberDefenseGuard>
       <Suspense fallback={<RouteLoadingFallback />}>
-        <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
-            <Route element={<MainLayout />}>
+        <Routes>
+          <Route element={<MainLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/search" element={<ListingsPage />} />
               <Route path="/section/:sectionType" element={<ListingsPage />} />
@@ -181,7 +181,6 @@ const AnimatedRoutes: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
-        </AnimatePresence>
       </Suspense>
     </CyberDefenseGuard>
   );

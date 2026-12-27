@@ -19,10 +19,14 @@ export async function initNativeMobileApp(): Promise<void> {
     // Non-blocking on devices without status bar plugin support
   }
 
-  // Handle Android hardware back button smoothly inside SPA history
+  // Handle Android hardware back button smoothly inside SPA history (preserves scroll position via POP!)
   try {
     await CapApp.addListener('backButton', ({ canGoBack }) => {
-      if (canGoBack && window.location.pathname !== '/') {
+      const hasHistory = canGoBack || window.history.length > 1;
+      const onRootHome =
+        window.location.pathname === '/' && !window.location.search && !window.location.hash;
+
+      if (hasHistory && !onRootHome) {
         window.history.back();
       } else {
         CapApp.exitApp();

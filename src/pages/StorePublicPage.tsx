@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowRight,
   BadgeCheck,
   Building2,
   Clock,
@@ -410,17 +411,30 @@ export const StorePublicPage: React.FC = () => {
           <div className="h-full w-full bg-gradient-to-b from-black/10 to-black/25" />
         </div>
 
-        {/* Live Physical Shop Open Status Neon Pill & Location Sign */}
+        {/* Live Physical Shop Open Status Neon Pill & Back/Location Controls */}
         <div className="container-market relative z-10 flex flex-wrap items-center justify-between gap-2 pt-9 sm:pt-11">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-[#072B15]/70 px-3.5 py-1.5 text-xs font-black text-white shadow-lg backdrop-blur-md">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80]" />
-            <span>
-              {store.status === 'approved'
-                ? isOffice
-                  ? 'المكتب مفتوح لاستقبال العملاء الآن'
-                  : 'المحل مفتوح الآن لاستقبال الزبائن'
-                : 'معاينة واجهة المحل الحقيقي'}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.history.length > 1) navigate(-1);
+                else navigate('/stores');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/45 bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#0D5229] shadow-lg backdrop-blur-md transition hover:bg-[#E5FAD2]"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              رجوع
+            </button>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-[#072B15]/70 px-3.5 py-1.5 text-xs font-black text-white shadow-lg backdrop-blur-md">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80]" />
+              <span>
+                {store.status === 'approved'
+                  ? isOffice
+                    ? 'المكتب مفتوح لاستقبال العملاء الآن'
+                    : 'المحل مفتوح الآن لاستقبال الزبائن'
+                  : 'معاينة واجهة المحل الحقيقي'}
+              </span>
+            </div>
           </div>
 
           {googleMapsUrl && (
