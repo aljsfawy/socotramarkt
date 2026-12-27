@@ -186,8 +186,8 @@ export const CartDrawer: React.FC = () => {
       setPaymentReceiptUrl('');
       closeDrawer();
       toast.success(
-        `تم إرسال ${orders.length > 1 ? `${orders.length} طلبات` : 'طلبك'} بنجاح!`,
-        'تم إرسال إشعار فوري لصاحب المتجر/البائع وسيتم خصم المخزون فور تأكيد البيع.'
+        `تم إرسال ${orders.length > 1 ? `${orders.length} طلبات` : 'طلبك'} وحجز الكمية بنجاح!`,
+        'تم حجز الكمية باسمك فوراً وإشعار صاحب المتجر لتأكيد البيع، ولن يتمكن عميل آخر من طلب نفس الكمية المحجوزة.'
       );
       navigate('/dashboard?tab=orders');
     } catch (err) {

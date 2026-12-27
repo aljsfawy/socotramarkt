@@ -2226,14 +2226,21 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
                         </div>
                       </button>
                       <div className="flex items-center gap-1 border-t border-[#E6F2E9] bg-white p-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(prod)}
-                          className="socotra-pill-green inline-flex flex-1 items-center justify-center gap-1 rounded-full py-1 text-[10px] font-black text-white"
-                        >
-                          <ShoppingCart className="h-3 w-3" />
-                          للسلة
-                        </button>
+                        {prod.quantity <= 0 ||
+                        prod.availability_status === 'out_of_stock' ? (
+                          <span className="inline-flex flex-1 items-center justify-center rounded-full bg-red-50 py-1 text-[10px] font-black text-red-700">
+                            نفد / محجوز
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onAddToCart(prod)}
+                            className="socotra-pill-green inline-flex flex-1 items-center justify-center gap-1 rounded-full py-1 text-[10px] font-black text-white"
+                          >
+                            <ShoppingCart className="h-3 w-3" />
+                            للسلة ({prod.quantity})
+                          </button>
+                        )}
                         {onInspectProduct && (
                           <button
                             type="button"
@@ -2280,14 +2287,21 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
                 {formatPrice(selectedProduct.price, selectedProduct.currency)}
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onAddToCart(selectedProduct)}
-                  className="socotra-pill-green inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black text-white"
-                >
-                  <ShoppingCart className="h-3 w-3" />
-                  أضف للسلة
-                </button>
+                {selectedProduct.quantity <= 0 ||
+                selectedProduct.availability_status === 'out_of_stock' ? (
+                  <span className="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-[11px] font-black text-red-700">
+                    نفد المخزون / محجوز
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onAddToCart(selectedProduct)}
+                    className="socotra-pill-green inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black text-white"
+                  >
+                    <ShoppingCart className="h-3 w-3" />
+                    أضف للسلة (المتاح: {selectedProduct.quantity})
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => openShopkeeperChat(selectedProduct)}
