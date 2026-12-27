@@ -1,5 +1,7 @@
-// Socotra Market Lightweight PWA Service Worker (Network-First + Push Notifications)
-const CACHE_NAME = 'socotra-market-shell-v4';
+// Socotra Market High-Speed PWA Service Worker v5
+// Optimized for slow / fluctuating mobile networks (2G/3G/4G) + Push Notifications
+const CACHE_NAME = 'socotra-market-shell-v5';
+const ASSETS_CACHE = 'socotra-market-assets-v5';
 const SHELL_ASSETS = [
   '/',
   '/socotra-logo.jpg',
@@ -16,9 +18,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  const allowed = new Set([CACHE_NAME, ASSETS_CACHE]);
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => !allowed.has(k)).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -32,7 +35,7 @@ self.addEventListener('fetch', (event) => {
   // Never intercept Supabase API / Realtime / external satellite tiles
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so users always get fresh app updates
+  // 1. Network-first for HTML navigations so users always get fresh updates
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() => caches.match('/'))
@@ -40,10 +43,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first only for static shell icons/manifest
-  if (SHELL_ASSETS.includes(url.pathname)) {
+  // 2. Cache-First for content-hashed immutable Vite JS/CSS bundles (/assets/*)
+  if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req))
+      caches.open(ASSETS_CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.ok) cache.put(req, res.clone());
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+
+  // 3. Stale-While-Revalidate for local section thumbnails & static shell icons
+  if (
+    url.pathname.startsWith('/sections/') ||
+    SHELL_ASSETS.includes(url.pathname)
+  ) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkFetch = fetch(req)
+            .then((res) => {
+              if (res && res.ok) cache.put(req, res.clone());
+              return res;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
     );
   }
 });

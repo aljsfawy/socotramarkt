@@ -4,3 +4,26 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(self)
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  X-Permitted-Cross-Domain-Policies: none
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sections/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/socotra-logo.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/app-icon-192.png
+  Cache-Control: public, max-age=604800
+
+/app-icon-512.png
+  Cache-Control: public, max-age=604800
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate

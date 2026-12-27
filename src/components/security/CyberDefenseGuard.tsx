@@ -77,7 +77,12 @@ export const CyberDefenseGuard: React.FC<{ children: React.ReactNode }> = ({
       return;
     }
 
-    const decoded = decodeURIComponent(fullPath);
+    let decoded = fullPath;
+    try {
+      decoded = decodeURIComponent(fullPath);
+    } catch {
+      decoded = fullPath;
+    }
     const detection = inspectInputForThreats(decoded);
     if (detection.isThreat && detection.eventType && detection.severity) {
       reportSecurityThreat({

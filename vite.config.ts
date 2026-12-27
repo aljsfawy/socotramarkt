@@ -27,16 +27,27 @@ export default defineConfig({
   build: {
     sourcemap: false,
     cssCodeSplit: true,
+    chunkSizeWarningLimit: 650,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion'],
-          icons: ['lucide-react'],
-          supabase: ['@supabase/supabase-js'],
-          charts: ['recharts'],
-          maps: ['leaflet'],
-          three: ['three'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (
+              id.includes('react-dom') ||
+              id.includes('react-router') ||
+              /[\\/]react[\\/]/.test(id)
+            ) {
+              return 'react-vendor';
+            }
+            if (id.includes('three/examples/jsm')) return 'three-addons';
+            if (id.includes('three')) return 'three-core';
+            if (id.includes('framer-motion')) return 'motion';
+            if (id.includes('lucide-react')) return 'icons';
+            if (id.includes('@supabase')) return 'supabase';
+            if (id.includes('recharts') || id.includes('d3-')) return 'charts';
+            if (id.includes('leaflet')) return 'maps';
+            if (id.includes('qrcode')) return 'qr';
+          }
         },
       },
     },
