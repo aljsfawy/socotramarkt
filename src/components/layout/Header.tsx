@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   Coins,
+  Compass,
   Globe,
   Headphones,
   Heart,
@@ -54,10 +55,46 @@ export const Header: React.FC = () => {
     { to: '/stores', label: t('stores'), icon: Store, end: false },
     { to: '/markets', label: t('marketsTab'), icon: TrendingUp, end: false, liveDot: true },
     { to: '/map', label: t('socotraMap'), icon: Satellite, end: false },
+    {
+      to: '/socotra-guide',
+      label: isEn ? 'Socotra Guide' : 'دليل سقطرى',
+      icon: Compass,
+      end: false,
+    },
     { to: '/app', label: t('downloadAppTab'), icon: Smartphone, end: false, highlight: true },
     { to: user ? '/messages' : '/auth', label: isEn ? 'Messages' : 'المحادثات', icon: MessageCircle, end: false },
     { to: '/search', label: t('advancedSearch'), icon: Search, end: false },
+    {
+      to: managedStores.length > 0 ? '/store-dashboard' : '/stores/new',
+      label:
+        managedStores.length > 0
+          ? isEn
+            ? 'My Store'
+            : 'لوحة متجري'
+          : isEn
+          ? 'Open Store'
+          : 'افتح متجرك',
+      icon: Store,
+      end: false,
+    },
     { to: '/about', label: t('aboutUs'), icon: Info, end: false },
+    ...(canModerate
+      ? [
+          {
+            to: '/admin',
+            label: isSuperAdmin
+              ? isEn
+                ? 'Admin Panel'
+                : 'لوحة الإدارة'
+              : isEn
+              ? 'Moderation'
+              : 'لوحة الإشراف',
+            icon: ShieldCheck,
+            end: false,
+            highlight: true,
+          },
+        ]
+      : []),
   ];
   const navigate = useNavigate();
 
@@ -377,18 +414,18 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* ROW 2: UNIVERSAL ALWAYS-VISIBLE TABS RAIL (Signature Pill Style Across All Screen Sizes) */}
+      {/* ROW 2: UNIVERSAL ALWAYS-VISIBLE TABS RAIL (Wraps cleanly on Desktop/Laptop, smooth horizontal scroll on Phones/Tablets) */}
       <div className="border-t border-[#E8F2EB] bg-[#F5FAF6]/95">
         <div className="container-market">
           <nav
             aria-label="جميع تبويبات سوق سقطرى"
-            className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto py-2"
+            className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto py-2 lg:flex-wrap lg:justify-start lg:overflow-visible"
           >
             {/* Prominent All 20 Categories Glossy Emerald Pill */}
             <button
               type="button"
               onClick={openSections}
-              className="socotra-pill-green inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-black text-white transition hover:brightness-105 active:scale-[0.97]"
+              className="socotra-pill-green inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11.5px] font-black text-white transition hover:brightness-105 active:scale-[0.97] sm:px-3.5 sm:text-xs"
             >
               <LayoutGrid className="h-3.5 w-3.5 text-[#D8FDE0]" />
               <span>{t('allSections')} (20)</span>
@@ -403,7 +440,7 @@ export const Header: React.FC = () => {
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-all duration-200 active:scale-[0.97]',
+                      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11.5px] font-extrabold transition-all duration-200 active:scale-[0.97] sm:px-3.5 sm:text-xs',
                       isActive
                         ? 'socotra-pill-selected text-[#0D5B2B] shadow-xs'
                         : item.highlight
@@ -433,6 +470,18 @@ export const Header: React.FC = () => {
                 </NavLink>
               );
             })}
+
+            {/* Direct Contact Admin / Support Tab */}
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent('socotra:open-support-chat'))
+              }
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#CBE6D2] bg-[#EEFAEF] px-3 py-1.5 text-[11.5px] font-extrabold text-[#0D5229] transition hover:border-[#0E6431] hover:bg-[#E1F6E7] active:scale-[0.97] sm:px-3.5 sm:text-xs"
+            >
+              <Headphones className="h-3.5 w-3.5 text-[#0E6431]" />
+              <span>{isEn ? 'Contact Admin' : 'مراسلة الإدارة'}</span>
+            </button>
           </nav>
         </div>
       </div>
