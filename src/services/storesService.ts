@@ -8,6 +8,8 @@ import type {
   CurrencyType,
   Listing,
   ProductAvailability,
+  ProductDisplayStyle,
+  ShelfSlotType,
   Store,
   StoreCategory,
   StoreImage,
@@ -404,6 +406,8 @@ export interface UpsertStoreProductPayload {
   currency: CurrencyType;
   quantity: number;
   availability_status: ProductAvailability;
+  shelf_slot?: ShelfSlotType | null;
+  display_style?: ProductDisplayStyle | null;
 }
 
 export async function createStoreProductWithImages(params: {
@@ -413,7 +417,7 @@ export async function createStoreProductWithImages(params: {
   imageFiles: File[];
   coverIndex: number;
 }): Promise<StoreProduct> {
-  const { data: created, error } = await supabase
+  let { data: created, error } = await supabase
     .from('store_products')
     .insert({
       store_id: params.storeId,
@@ -422,6 +426,22 @@ export async function createStoreProductWithImages(params: {
     })
     .select('*')
     .single();
+
+  // Graceful fallback if migration 021 (shelf_slot/display_style) has not been applied yet
+  if (error && /shelf_slot|display_style/i.test(error.message || '')) {
+    const { shelf_slot: _s, display_style: _d, ...basePayload } = params.payload;
+    const retry = await supabase
+      .from('store_products')
+      .insert({
+        store_id: params.storeId,
+        ...basePayload,
+        status: 'pending',
+      })
+      .select('*')
+      .single();
+    created = retry.data;
+    error = retry.error;
+  }
   if (error) throw error;
 
   const productId = created.id as string;
@@ -459,10 +479,18 @@ export async function updateStoreProductWithImages(params: {
   removedImageIds: string[];
   removedStoragePaths: string[];
 }): Promise<StoreProduct> {
-  const { error } = await supabase
+  let { error } = await supabase
     .from('store_products')
     .update(params.payload)
     .eq('id', params.productId);
+  if (error && /shelf_slot|display_style/i.test(error.message || '')) {
+    const { shelf_slot: _s, display_style: _d, ...basePayload } = params.payload;
+    const retry = await supabase
+      .from('store_products')
+      .update(basePayload)
+      .eq('id', params.productId);
+    error = retry.error;
+  }
   if (error) throw error;
 
   if (params.removedImageIds.length > 0) {

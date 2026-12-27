@@ -56,6 +56,8 @@ import type {
   Listing,
   Order,
   ProductAvailability,
+  ProductDisplayStyle,
+  ShelfSlotType,
   Store,
   StoreCategory,
   StoreImage,
@@ -104,6 +106,71 @@ type StoreTab =
   | 'inquiries'
   | 'members';
 
+const SHELF_SLOT_OPTIONS: {
+  value: ShelfSlotType;
+  icon: string;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'window_display',
+    icon: '🪟',
+    label: 'واجهة المحل (فاترينة)',
+    hint: 'أول ما يراه الزبون عند المدخل',
+  },
+  {
+    value: 'center_island',
+    icon: '👑',
+    label: 'طاولة العرض الوسطى VIP',
+    hint: 'للمنتجات المميزة والملابس البارزة',
+  },
+  {
+    value: 'right_lower',
+    icon: '➡️',
+    label: 'الرف الأيمن السفلي',
+    hint: 'بمستوى النظر — مثالي للعرض الرئيسي',
+  },
+  {
+    value: 'right_upper',
+    icon: '↗️',
+    label: 'الرف الأيمن العلوي',
+    hint: 'للمنتجات الإضافية والعلب المرتبة',
+  },
+  {
+    value: 'left_lower',
+    icon: '⬅️',
+    label: 'الرف الأيسر السفلي',
+    hint: 'بمستوى النظر — وعلاقات الملابس',
+  },
+  {
+    value: 'left_upper',
+    icon: '↖️',
+    label: 'الرف الأيسر العلوي',
+    hint: 'للبضائع المتنوعة والإكسسوارات',
+  },
+];
+
+const SHELF_SLOT_LABELS: Record<ShelfSlotType, string> = {
+  window_display: 'واجهة المحل',
+  center_island: 'طاولة VIP الوسطى',
+  right_lower: 'الرف الأيمن السفلي',
+  right_upper: 'الرف الأيمن العلوي',
+  left_lower: 'الرف الأيسر السفلي',
+  left_upper: 'الرف الأيسر العلوي',
+};
+
+const DISPLAY_STYLE_OPTIONS: {
+  value: ProductDisplayStyle;
+  icon: string;
+  label: string;
+}[] = [
+  { value: 'auto', icon: '✨', label: 'تلقائي حسب نشاط المحل' },
+  { value: 'clothing_hanger', icon: '🧥', label: 'شماعة ملابس معلّقة' },
+  { value: 'mannequin_stand', icon: '👗', label: 'مجسّم مانيكان أزياء' },
+  { value: 'glass_case', icon: '💎', label: 'فاترينة زجاجية مضيئة' },
+  { value: 'shelf_box', icon: '📦', label: 'عرض مباشر على الرف' },
+];
+
 export const StoreDashboardPage: React.FC = () => {
   const { user, refreshManagedStores } = useAuth();
   const toast = useToast();
@@ -147,6 +214,8 @@ export const StoreDashboardPage: React.FC = () => {
   const [prodCurrency, setProdCurrency] = useState<CurrencyType>('YER');
   const [prodQty, setProdQty] = useState('1');
   const [prodAvail, setProdAvail] = useState<ProductAvailability>('in_stock');
+  const [prodShelfSlot, setProdShelfSlot] = useState<ShelfSlotType>('right_lower');
+  const [prodDisplayStyle, setProdDisplayStyle] = useState<ProductDisplayStyle>('auto');
   const [prodExistingImages, setProdExistingImages] = useState<StoreImage[]>([]);
   const [prodRemovedIds, setProdRemovedIds] = useState<string[]>([]);
   const [prodRemovedPaths, setProdRemovedPaths] = useState<string[]>([]);
@@ -225,6 +294,10 @@ export const StoreDashboardPage: React.FC = () => {
     setProdCurrency('YER');
     setProdQty('1');
     setProdAvail('in_stock');
+    setProdShelfSlot('right_lower');
+    setProdDisplayStyle(
+      activeStore?.business_type === 'clothing' ? 'clothing_hanger' : 'auto'
+    );
     setProdExistingImages([]);
     setProdRemovedIds([]);
     setProdRemovedPaths([]);
@@ -242,6 +315,8 @@ export const StoreDashboardPage: React.FC = () => {
     setProdCurrency(prod.currency);
     setProdQty(String(prod.quantity));
     setProdAvail(prod.availability_status);
+    setProdShelfSlot(prod.shelf_slot || 'right_lower');
+    setProdDisplayStyle(prod.display_style || 'auto');
     setProdExistingImages(prod.images || []);
     setProdRemovedIds([]);
     setProdRemovedPaths([]);
@@ -276,6 +351,8 @@ export const StoreDashboardPage: React.FC = () => {
       currency: prodCurrency,
       quantity: Math.max(0, Number(prodQty) || 0),
       availability_status: prodAvail,
+      shelf_slot: prodShelfSlot,
+      display_style: prodDisplayStyle,
     };
 
     setSavingProduct(true);
@@ -582,7 +659,7 @@ export const StoreDashboardPage: React.FC = () => {
               size="sm"
               icon={<Settings className="h-4 w-4" />}
             >
-              تعديل بيانات المتجر
+              تعديل لوحة وشعار {isOffice ? 'المكتب' : 'المحل'}
             </Button>
           </Link>
           <Link to="/stores/new">
@@ -1036,6 +1113,12 @@ export const StoreDashboardPage: React.FC = () => {
                                     مميز
                                   </Badge>
                                 )}
+                                <span className="rounded-full border border-[#0C5A2B]/20 bg-[#ECF9F0] px-2 py-0.5 text-[10px] font-bold text-[#0C5A2B]">
+                                  📍{' '}
+                                  {SHELF_SLOT_LABELS[
+                                    prod.shelf_slot || 'right_lower'
+                                  ]}
+                                </span>
                               </div>
 
                               <h3 className="truncate text-base font-extrabold text-[#123D32]">
@@ -1567,6 +1650,82 @@ export const StoreDashboardPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+          </div>
+
+          {/* 3D Showroom Shelf & Display Style Selector */}
+          <div className="rounded-2xl border border-[#0C5A2B]/20 bg-gradient-to-br from-[#F4FBF6] to-[#FFFDF7] p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-extrabold text-[#0C5A2B]">
+                  🏪 موقع البضاعة داخل المحل ثلاثي الأبعاد (3D)
+                </p>
+                <p className="text-[11px] text-[#5B7065]">
+                  اختر الرف وطريقة العرض التي سيرى بها الزبون هذا المنتج عند دخوله متجرك الحقيقي
+                </p>
+              </div>
+              {activeStore?.business_type === 'clothing' && (
+                <span className="rounded-full bg-[#E9A83A]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#9A6708]">
+                  👗 وضع بوتيك الملابس مفعّل
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {SHELF_SLOT_OPTIONS.map((slot) => {
+                const active = prodShelfSlot === slot.value;
+                return (
+                  <button
+                    key={slot.value}
+                    type="button"
+                    onClick={() => setProdShelfSlot(slot.value)}
+                    className={cn(
+                      'flex flex-col items-start gap-0.5 rounded-xl border p-2.5 text-right transition-all',
+                      active
+                        ? 'border-[#0C5A2B] bg-[#0C5A2B] text-white shadow-sm'
+                        : 'border-[#DCE6DF] bg-white text-[#123D32] hover:border-[#0C5A2B]/50 hover:bg-[#F7FCF8]'
+                    )}
+                  >
+                    <span className="text-xs font-extrabold leading-snug">
+                      {slot.icon} {slot.label}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-[10px] leading-tight',
+                        active ? 'text-white/80' : 'text-[#6B7F75]'
+                      )}
+                    >
+                      {slot.hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-[11px] font-extrabold text-[#123D32]">
+                طريقة ترتيب وعرض المنتج على الرف:
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {DISPLAY_STYLE_OPTIONS.map((style) => {
+                  const active = prodDisplayStyle === style.value;
+                  return (
+                    <button
+                      key={style.value}
+                      type="button"
+                      onClick={() => setProdDisplayStyle(style.value)}
+                      className={cn(
+                        'rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all',
+                        active
+                          ? 'border-[#E9A83A] bg-[#FFF6E0] text-[#8A5A00] shadow-xs'
+                          : 'border-[#DCE6DF] bg-white text-[#3F574D] hover:border-[#0C5A2B]/40'
+                      )}
+                    >
+                      {style.icon} {style.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

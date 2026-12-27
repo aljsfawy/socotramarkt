@@ -267,6 +267,21 @@ export interface StoreImage {
   is_cover: boolean;
 }
 
+export type ShelfSlotType =
+  | 'window_display'
+  | 'center_island'
+  | 'right_lower'
+  | 'right_upper'
+  | 'left_lower'
+  | 'left_upper';
+
+export type ProductDisplayStyle =
+  | 'auto'
+  | 'clothing_hanger'
+  | 'mannequin_stand'
+  | 'glass_case'
+  | 'shelf_box';
+
 export interface StoreProduct {
   id: string;
   store_id: string;
@@ -277,6 +292,8 @@ export interface StoreProduct {
   currency: CurrencyType;
   quantity: number;
   availability_status: ProductAvailability;
+  shelf_slot?: ShelfSlotType | null;
+  display_style?: ProductDisplayStyle | null;
   status: StoreProductStatus;
   rejection_reason: string | null;
   is_featured: boolean;

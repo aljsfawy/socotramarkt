@@ -506,6 +506,11 @@ export const CreateEditStorePage: React.FC = () => {
                     )
                   )}
                 </select>
+                {businessType === 'clothing' && (
+                  <p className="mt-1.5 text-[11px] font-bold text-[#0C5A2B]">
+                    👗 سيتم تجهيز محلك الـ 3D تلقائياً بوضع بوتيك الملابس (شماعات ذهبية، مانيكانات، ومرآة قياس مضيئة).
+                  </p>
+                )}
               </div>
             </div>
 
@@ -555,10 +560,15 @@ export const CreateEditStorePage: React.FC = () => {
               />
             </div>
 
-            {/* Logo & Cover Uploaders */}
+            {/* Logo & Signboard / Cover Uploaders */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-[#DCE4DF] bg-[#F6F7F5] p-4">
-                <p className="mb-2 text-xs font-bold text-[#123D32]">شعار المتجر</p>
+              <div className="rounded-2xl border border-[#0C5A2B]/20 bg-[#F4FBF6] p-4">
+                <p className="mb-0.5 text-xs font-extrabold text-[#0C5A2B]">
+                  شعار المحل / العلامة التجارية (Logo)
+                </p>
+                <p className="mb-2.5 text-[11px] text-[#5B7065]">
+                  يظهر مضيئاً على اللوحة الخارجية والداخلية لمحلك الـ 3D
+                </p>
                 <div className="flex items-center gap-3">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#DCE4DF] bg-white">
                     {logoUrl ? (
@@ -584,8 +594,13 @@ export const CreateEditStorePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#DCE4DF] bg-[#F6F7F5] p-4">
-                <p className="mb-2 text-xs font-bold text-[#123D32]">صورة الغلاف</p>
+              <div className="rounded-2xl border border-[#0C5A2B]/20 bg-[#F4FBF6] p-4">
+                <p className="mb-0.5 text-xs font-extrabold text-[#0C5A2B]">
+                  لوحة وغلاف واجهة المحل (Signboard / Cover)
+                </p>
+                <p className="mb-2.5 text-[11px] text-[#5B7065]">
+                  صورة الواجهة أو اللافتة العريضة أعلى صفحة متجرك
+                </p>
                 <div className="flex items-center gap-3">
                   <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#DCE4DF] bg-white">
                     {coverUrl ? (
@@ -600,7 +615,7 @@ export const CreateEditStorePage: React.FC = () => {
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCE4DF] bg-white px-3 py-2 text-xs font-bold text-[#123D32] hover:border-[#208568]">
                     <Camera className="h-4 w-4 text-[#208568]" />
-                    {uploadingField === 'cover' ? 'جاري الرفع...' : 'رفع الغلاف'}
+                    {uploadingField === 'cover' ? 'جاري الرفع...' : 'رفع لوحة الغلاف'}
                     <input
                       type="file"
                       accept="image/*"
