@@ -708,11 +708,11 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     const hw = sizeSpec.halfW;
     const dh = sizeSpec.depthHalf;
     return {
-      // Exact iconic centered boutique entrance hero shot matching the mockup!
+      // Exact iconic centered boutique entrance hero shot showing FULL rooftop signboard + full interior!
       walk_in: {
         label: 'الواجهة الرئيسية',
-        pos: [0, 1.92, dh + 3.25],
-        target: [0, 1.85, -dh * 0.55],
+        pos: [0, 2.68, dh + Math.max(6.8, sizeSpec.ceilingH * 1.52)],
+        target: [0, sizeSpec.ceilingH * 0.56, 0.2],
       },
       overview: {
         label: 'جولة 360°',
@@ -920,7 +920,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       scene.background = new THREE.Color('#EAE4D8');
       scene.fog = new THREE.Fog('#EFEAE0', roomD * 2.2, roomD * 4.8);
 
-      const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 100);
+      const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 110);
       camera.position.set(...cameraPresets.walk_in.pos);
       cameraRef.current = camera;
 
@@ -931,7 +931,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       controls.maxPolarAngle = Math.PI / 2 - 0.02;
       controls.minPolarAngle = 0.22;
       controls.minDistance = 1.4;
-      controls.maxDistance = Math.max(14, roomD * 1.75);
+      controls.maxDistance = Math.max(17, roomD * 2.1);
       controls.autoRotate = autoRotateRef.current;
       controls.autoRotateSpeed = 0.45;
       controlsRef.current = controls;
@@ -1179,7 +1179,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         registerShelfClickable(curbTop, 'window_display');
       });
 
-      // 8. PANORAMIC ROUNDED ILLUMINATED FASCIA SIGNBOARD + CREAM-WHITE BACK FEATURE WALL!
+      // 8. PANORAMIC ROUNDED ILLUMINATED SIGNBOARD RESTING CLEANLY ON TOP OF THE ROOF CANOPY!
       const signSubtitle =
         store.description?.slice(0, 42) ||
         `${BUSINESS_TYPE_LABELS[store.business_type]} • ${store.region?.name_ar ?? 'جزيرة سقطرى'}`;
@@ -1188,21 +1188,37 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         map: createPanoramicFasciaTexture(store.name, signSubtitle, decor),
         transparent: true,
       });
-      const fasciaW = Math.min(8.6, roomW * 0.74);
-      const fasciaBoard = new THREE.Mesh(
-        new THREE.PlaneGeometry(fasciaW, fasciaW * 0.22),
-        fasciaMat
-      );
-      fasciaBoard.position.set(0, ch + 0.26, dh + 0.8);
-      scene.add(fasciaBoard);
+      const fasciaW = Math.min(7.8, roomW * 0.68);
+      const fasciaH = Math.min(1.32, fasciaW * 0.185);
+      // canopyBeam top sits at ch + 0.05 -> rest signboard cleanly right on top of the roof!
+      const roofTopY = ch + 0.06;
+      const fasciaCenterY = roofTopY + fasciaH / 2 + 0.06;
+      const fasciaZ = dh + 0.36;
 
-      // Backing dark emerald frame behind panoramic fascia
-      const fasciaBacking = new THREE.Mesh(
-        new THREE.BoxGeometry(fasciaW + 0.12, fasciaW * 0.22 + 0.1, 0.18),
+      // Sleek mounting base & gold pedestals securing the signboard cleanly to the roof canopy
+      const signMountPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(fasciaW * 0.88, 0.08, 0.32),
         emeraldMat
       );
-      fasciaBacking.position.set(0, ch + 0.26, dh + 0.68);
+      signMountPlinth.position.set(0, roofTopY + 0.03, fasciaZ);
+      scene.add(signMountPlinth);
+
+      // Backing dark emerald cabinet box sitting right on top of the roof
+      const fasciaBacking = new THREE.Mesh(
+        new THREE.BoxGeometry(fasciaW + 0.14, fasciaH + 0.1, 0.22),
+        emeraldMat
+      );
+      fasciaBacking.position.set(0, fasciaCenterY, fasciaZ);
+      fasciaBacking.castShadow = true;
       scene.add(fasciaBacking);
+
+      // Illuminated front fascia face flush on the cabinet
+      const fasciaBoard = new THREE.Mesh(
+        new THREE.PlaneGeometry(fasciaW, fasciaH),
+        fasciaMat
+      );
+      fasciaBoard.position.set(0, fasciaCenterY, fasciaZ + 0.125);
+      scene.add(fasciaBoard);
 
       // Cream-White Back Feature Wall Panel with Golden Halo (EXACTLY like mockup!)
       const backFeatureMat = new THREE.MeshBasicMaterial({
