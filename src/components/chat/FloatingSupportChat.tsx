@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ExternalLink,
   Headphones,
-  MessageCircle,
   Send,
   ShieldCheck,
   X,
@@ -38,10 +37,16 @@ export const FloatingSupportChat: React.FC = () => {
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Hide widget on full messages page and admin dashboard
-  const hidden =
-    location.pathname.startsWith('/messages') ||
-    location.pathname.startsWith('/admin');
+  // Hide widget only on admin dashboard
+  const hidden = location.pathname.startsWith('/admin');
+
+  // Open Support Chat when triggered from the Header or Mobile Menu
+  useEffect(() => {
+    const onOpenSupport = () => setOpen(true);
+    window.addEventListener('socotra:open-support-chat', onOpenSupport);
+    return () =>
+      window.removeEventListener('socotra:open-support-chat', onOpenSupport);
+  }, []);
 
   useEffect(() => {
     if (!open || !user?.id || hidden) return;
@@ -320,27 +325,6 @@ export const FloatingSupportChat: React.FC = () => {
           </AnimatePresence>,
           document.body
         )}
-
-      {/* Floating Toggle Button */}
-      <div className="fixed right-3 bottom-20 z-40 lg:right-5 lg:bottom-5">
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.94 }}
-          onClick={() => setOpen((v) => !v)}
-          aria-label="محادثة إدارة المنصة"
-          className="socotra-pill-green flex items-center gap-2 rounded-full px-4 py-3 text-sm font-black text-white ring-2 ring-white/80 transition hover:brightness-105"
-        >
-          {open ? (
-            <X className="h-5 w-5 text-[#FFE066]" />
-          ) : (
-            <>
-              <MessageCircle className="h-5 w-5 text-[#FFE066]" />
-              <span className="hidden sm:inline">دردشة مع الإدارة</span>
-            </>
-          )}
-        </motion.button>
-      </div>
     </>
   );
 };

@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Coins,
   Globe,
+  Headphones,
   Heart,
   Home,
   Info,
@@ -194,6 +195,22 @@ export const Header: React.FC = () => {
 
             {/* Real-time Notifications Bell */}
             <NotificationBell />
+
+            {/* Direct Platform Admin / Support Chat button in Header */}
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent('socotra:open-support-chat'))
+              }
+              aria-label={isEn ? 'Contact Admin' : 'مراسلة إدارة المنصة'}
+              title={isEn ? 'Chat with Platform Admin' : 'مراسلة مدير المنصة / الدعم'}
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-[#CBE6D2] bg-[#F2FBF4] px-2.5 text-xs font-extrabold text-[#0D5229] transition-colors hover:border-[#0E6431] hover:bg-[#E4F7E9] sm:h-10"
+            >
+              <Headphones className="h-4 w-4 text-[#0E6431]" />
+              <span className="hidden xl:inline">
+                {isEn ? 'Admin Support' : 'مراسلة الإدارة'}
+              </span>
+            </button>
 
             {/* Chat / Messages shortcut */}
             <Link

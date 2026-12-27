@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
   Globe,
+  Headphones,
   Home,
   Info,
   LayoutDashboard,
@@ -297,6 +298,23 @@ export const MobileMenuModal: React.FC<MobileMenuModalProps> = ({
                     </Link>
                   );
                 })}
+
+                {/* All 20 Sections Quick Pill */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    window.dispatchEvent(
+                      new CustomEvent('socotra:open-support-chat')
+                    );
+                  }}
+                  className="flex h-[44px] items-center gap-2 rounded-full border border-[#CBE6D2] bg-[#F2FBF4] px-3.5 text-[12.5px] font-extrabold text-[#0D5229] shadow-[0_3px_10px_rgba(15,23,42,0.045)] transition hover:border-[#0E6431] hover:bg-[#E4F7E9] active:scale-[0.98]"
+                >
+                  <Headphones className="h-4.5 w-4.5 shrink-0 text-[#0E6431]" />
+                  <span className="truncate">
+                    {isEn ? 'Contact Admin' : 'مراسلة الإدارة'}
+                  </span>
+                </button>
 
                 {/* All 20 Sections Quick Pill */}
                 <button
