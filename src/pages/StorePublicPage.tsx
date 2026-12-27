@@ -59,6 +59,7 @@ import { useCart } from '../contexts/CartContext';
 import { useToast } from '../contexts/ToastContext';
 import { PropertyCard } from '../components/listings/PropertyCard';
 import { SocotraMap } from '../components/listings/SocotraMap';
+import { StoreVirtualShopfront } from '../components/stores/StoreVirtualShopfront';
 import { AnimatedTabs } from '../components/ui/AnimatedTabs';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -668,6 +669,41 @@ export const StorePublicPage: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Interactive 3D Boutique Display Shelves & Indoor Shop Walkthrough */}
+        <StoreVirtualShopfront
+          store={store}
+          products={products}
+          onAddToCart={(prod) => {
+            addToCart({
+              itemType: 'store_product',
+              productId: prod.id,
+              storeId: store.id,
+              storeName: store.name,
+              sellerId: store.owner_id,
+              title: prod.title,
+              unitPrice: prod.price,
+              currency: prod.currency,
+              quantity: 1,
+              maxQuantity: Math.max(1, prod.quantity),
+              imageUrl:
+                prod.images?.find((x) => x.is_cover)?.image_url ||
+                prod.images?.[0]?.image_url ||
+                store.cover_url ||
+                null,
+            });
+          }}
+          onInquireProduct={(prod) => {
+            if (!user) {
+              toast.info('سجّل دخولك أولاً للاستفسار عن المنتج');
+              navigate('/auth');
+              return;
+            }
+            setInquiryProduct(prod);
+            setInquiryOpen(true);
+          }}
+          onOpenLiveChat={handleStartLiveStoreChat}
+        />
 
         {/* Navigation Tabs */}
         <div className="my-6 flex flex-wrap items-center justify-between gap-3">
