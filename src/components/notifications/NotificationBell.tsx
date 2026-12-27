@@ -52,11 +52,10 @@ export const NotificationBell: React.FC = () => {
       setNotifications((prev) =>
         prev.some((n) => n.id === incoming.id) ? prev : [incoming, ...prev]
       );
-      toast.info(incoming.title, incoming.body);
     });
 
     return unsub;
-  }, [user?.id, toast]);
+  }, [user?.id]);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {

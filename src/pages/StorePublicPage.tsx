@@ -352,22 +352,103 @@ export const StorePublicPage: React.FC = () => {
   const isOwner = user?.id === store.owner_id;
   const whatsappNumber = store.whatsapp || store.phone;
   const isOffice = store.store_kind === 'real_estate_office';
+  const shopLat = store.latitude ?? store.region?.latitude ?? null;
+  const shopLng = store.longitude ?? store.region?.longitude ?? null;
+  const googleMapsUrl =
+    shopLat !== null && shopLng !== null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${shopLat},${shopLng}`
+      : null;
 
   return (
     <PageTransition className="pb-12">
-      {/* Store Cover Banner */}
-      <div className="relative h-56 w-full overflow-hidden bg-gradient-to-l from-[#123D32] via-[#1A5646] to-[#208568] sm:h-72">
-        {store.cover_url && (
+      {/* REAL PHYSICAL SHOPFRONT CANOPY AWNING & STORE SIGNBOARD */}
+      <div className="relative h-64 w-full overflow-hidden bg-gradient-to-l from-[#0B5D28] via-[#157F37] to-[#2EA93F] sm:h-80">
+        {store.cover_url ? (
           <img
             src={store.cover_url}
             alt={store.name}
             className="h-full w-full object-cover"
           />
+        ) : (
+          <img
+            src="/sections/socotra-banner.jpg"
+            alt={store.name}
+            className="h-full w-full object-cover opacity-55"
+          />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#072B15]/80 via-[#072B15]/25 to-black/15" />
+
+        {/* Classic Boutique Striped Storefront Awning (Real Shop Roof Feel) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-5 shadow-md sm:h-6"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, #0D622F 0px, #0D622F 24px, #FFFFFF 24px, #FFFFFF 48px)',
+          }}
+        >
+          <div className="h-full w-full bg-gradient-to-b from-black/10 to-black/25" />
+        </div>
+
+        {/* Live Physical Shop Open Status Neon Pill & Location Sign */}
+        <div className="container-market relative z-10 flex flex-wrap items-center justify-between gap-2 pt-9 sm:pt-11">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-[#072B15]/70 px-3.5 py-1.5 text-xs font-black text-white shadow-lg backdrop-blur-md">
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80]" />
+            <span>
+              {store.status === 'approved'
+                ? isOffice
+                  ? 'المكتب مفتوح لاستقبال العملاء الآن'
+                  : 'المحل مفتوح الآن لاستقبال الزبائن'
+                : 'معاينة واجهة المحل الحقيقي'}
+            </span>
+          </div>
+
+          {googleMapsUrl && (
+            <a
+              href={googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/92 px-3.5 py-1.5 text-xs font-black text-[#0D5229] shadow-lg backdrop-blur-md transition hover:bg-[#E5FAD2]"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#14813B]" />
+              <span>الاتجاهات لموقع المحل (GPS)</span>
+            </a>
+          )}
+        </div>
       </div>
 
       <div className="container-market relative z-10 -mt-16">
+        {/* Owner Live Real-Shop Preview Controls */}
+        {isOwner && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#6BC644] bg-gradient-to-l from-[#DCF8C6] via-[#EEFEE0] to-white px-4 py-3 text-xs font-extrabold text-[#0D5229] shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0D622F] text-[#FFE066]">
+                <StoreIcon className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-black text-[#0D5229]">
+                  أنت تشاهد محلك الحقيقي الآن كما يراه زبائن سقطرى!
+                </p>
+                <p className="text-[11px] font-semibold text-[#3C5C49]">
+                  يمكنك تعديل اللوحة والغلاف وإضافة البضائع والستوري في أي وقت من لوحة محلك.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link to="/store-dashboard">
+                <Button variant="primary" size="sm">
+                  إدارة محلي وإضافة بضاعة
+                </Button>
+              </Link>
+              <Link to={`/stores/${store.id}/edit`}>
+                <Button variant="outline" size="sm">
+                  تعديل واجهة المحل
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Status notice for owner/moderator if not approved */}
         {store.status !== 'approved' && (
           <div
@@ -385,8 +466,8 @@ export const StorePublicPage: React.FC = () => {
         <div className="surface-card p-6 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              {/* Floating Logo */}
-              <div className="-mt-16 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-white bg-[#123D32] text-3xl font-black text-white shadow-elevated sm:h-28 sm:w-28">
+              {/* Floating Shop Signboard Logo */}
+              <div className="socotra-pill-green -mt-16 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-white text-3xl font-black text-white shadow-elevated sm:h-28 sm:w-28">
                 {store.logo_url ? (
                   <img
                     src={store.logo_url}
@@ -400,7 +481,7 @@ export const StorePublicPage: React.FC = () => {
 
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-black text-[#123D32] sm:text-3xl">
+                  <h1 className="text-2xl font-black text-[#0D5229] sm:text-3xl">
                     {store.name}
                   </h1>
                   {store.is_featured && (

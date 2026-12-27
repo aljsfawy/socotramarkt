@@ -6,12 +6,10 @@ import { Footer } from './Footer';
 import { MobileBottomNav } from './MobileBottomNav';
 import { SetupBanner } from './SetupBanner';
 import { SectionsDrawerProvider } from './SectionsDrawer';
-import { InstallPwaBanner } from '../ui/InstallPwaBanner';
-import { WelcomeOnboarding } from '../onboarding/WelcomeOnboarding';
-import { CompareTrayAndModal } from '../listings/CompareTrayAndModal';
+import { LiveWhatsAppNotifier } from '../notifications/LiveWhatsAppNotifier';
 import { usePlatformSettings } from '../../contexts/PlatformSettingsContext';
 
-// Defer secondary overlay widgets so initial page load & paint are lightning fast
+// Defer secondary overlay widgets so initial mobile bundle & paint are lightning fast
 const LazyFloatingSupportChat = lazy(() =>
   import('../chat/FloatingSupportChat').then((m) => ({
     default: m.FloatingSupportChat,
@@ -19,6 +17,19 @@ const LazyFloatingSupportChat = lazy(() =>
 );
 const LazyCartDrawer = lazy(() =>
   import('../cart/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+const LazyInstallPwaBanner = lazy(() =>
+  import('../ui/InstallPwaBanner').then((m) => ({ default: m.InstallPwaBanner }))
+);
+const LazyWelcomeOnboarding = lazy(() =>
+  import('../onboarding/WelcomeOnboarding').then((m) => ({
+    default: m.WelcomeOnboarding,
+  }))
+);
+const LazyCompareTrayAndModal = lazy(() =>
+  import('../listings/CompareTrayAndModal').then((m) => ({
+    default: m.CompareTrayAndModal,
+  }))
 );
 
 export const MainLayout: React.FC = () => {
@@ -46,13 +57,14 @@ export const MainLayout: React.FC = () => {
         </main>
         <Footer />
         <MobileBottomNav />
-        <CompareTrayAndModal />
+        <LiveWhatsAppNotifier />
         <Suspense fallback={null}>
+          <LazyCompareTrayAndModal />
           <LazyFloatingSupportChat />
           <LazyCartDrawer />
+          <LazyInstallPwaBanner />
+          <LazyWelcomeOnboarding />
         </Suspense>
-        <InstallPwaBanner />
-        <WelcomeOnboarding />
       </div>
     </SectionsDrawerProvider>
   );

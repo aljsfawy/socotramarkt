@@ -303,17 +303,19 @@ export const CreateEditStorePage: React.FC = () => {
     setSubmitting(true);
     try {
       if (isEditMode && editId) {
-        await updateStore(editId, payload);
-        toast.success('تم تحديث بيانات المتجر بنجاح');
+        const updated = await updateStore(editId, payload);
+        toast.success('تم تحديث بيانات محلك بنجاح');
+        await Promise.all([refreshManagedStores(), refreshProfile()]);
+        navigate(updated?.slug ? `/store/${updated.slug}` : '/store-dashboard');
       } else {
-        await createStore(user.id, payload);
+        const created = await createStore(user.id, payload);
         toast.success(
-          'تم إنشاء متجرك بنجاح وإرساله للمراجعة!',
-          'سيتم تفعيله وظهوره للعامة فور موافقة إدارة سوق سقطرى.'
+          'مبارك! تم فتح محلك الحقيقي وإرساله للاعتماد',
+          'شاهد واجهة محلك الآن وابدأ بإضافة بضاعتك فوراً.'
         );
+        await Promise.all([refreshManagedStores(), refreshProfile()]);
+        navigate(created?.slug ? `/store/${created.slug}` : '/store-dashboard');
       }
-      await Promise.all([refreshManagedStores(), refreshProfile()]);
-      navigate('/store-dashboard');
     } catch (err) {
       toast.error(
         'تعذر حفظ بيانات المتجر',
@@ -339,17 +341,70 @@ export const CreateEditStorePage: React.FC = () => {
     <PageTransition className="container-market py-8">
       <div className="mx-auto max-w-3xl">
         <div className="mb-6">
-          <h1 className="text-2xl font-black text-[#123D32] sm:text-3xl">
+          <h1 className="text-2xl font-black text-[#0D5229] sm:text-3xl">
             {isEditMode
-              ? 'تعديل بيانات المتجر / المكتب'
+              ? 'تعديل واجهة وبيانات محلك التجاري'
               : storeKind === 'real_estate_office'
-              ? 'تسجيل مكتب عقاري جديد في سوق سقطرى'
-              : 'افتح متجرك الإلكتروني في سوق سقطرى'}
+              ? 'افتح مكتبك العقاري الحقيقي في سوق سقطرى'
+              : 'افتح محلك التجاري الحقيقي في سوق سقطرى'}
           </h1>
-          <p className="mt-1 text-sm text-[#616E6A]">
-            يمكنك امتلاك متجر تجاري أو مكتب عقاري من نفس حسابك الشخصي مع صفحة
-            عامة مستقلة ولوحة تحكم خاصة.
+          <p className="mt-1 text-sm font-medium text-[#5E7068]">
+            شاهد واجهة محلك الحقيقي تتشكل أمامك لحظة بلحظة مع اللوحة والشعار والموقع على خريطة سقطرى.
           </p>
+        </div>
+
+        {/* LIVE REAL-TIME PHYSICAL SHOPFRONT PREVIEW */}
+        <div className="mb-6 overflow-hidden rounded-[26px] border-2 border-[#6BC644] bg-white shadow-[0_14px_34px_rgba(12,68,34,0.12)]">
+          <div className="relative h-36 w-full overflow-hidden bg-gradient-to-l from-[#0B5D28] via-[#157F37] to-[#2EA93F]">
+            <img
+              src={coverUrl || '/sections/socotra-banner.jpg'}
+              alt="معاينة واجهة محلك"
+              className="h-full w-full object-cover opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#072B15]/80 via-black/20 to-black/15" />
+            {/* Classic Boutique Striped Awning */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-4 shadow-sm"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(90deg, #0D622F 0px, #0D622F 20px, #FFFFFF 20px, #FFFFFF 40px)',
+              }}
+            />
+            <span className="absolute top-6 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#072B15]/75 px-3 py-1 text-[11px] font-black text-white backdrop-blur-md">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#4ADE80]" />
+              معاينة حية لمحلك الحقيقي
+            </span>
+          </div>
+
+          <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 pt-3 pb-4">
+            <div className="flex items-center gap-3.5">
+              <div className="socotra-pill-green -mt-12 flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white text-2xl font-black text-white shadow-md">
+                {logoUrl ? (
+                  <img src={logoUrl} alt="شعار المحل" className="h-full w-full object-cover" />
+                ) : (
+                  (name.trim()[0] || 'م')
+                )}
+              </div>
+              <div>
+                <p className="text-base font-black text-[#0D5229]">
+                  {name.trim() || 'اسم محلك التجاري هنا'}
+                </p>
+                <p className="text-xs font-semibold text-[#5E7068]">
+                  {regions.find((r) => r.id === regionId)?.name_ar || 'جزيرة سقطرى'}
+                  {address.trim() ? ` • ${address.trim()}` : ''}
+                  {openingHours.trim() ? ` • ${openingHours.trim()}` : ' • مفتوح يومياً'}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-[#E5FAD2] px-3 py-1 text-[11px] font-black text-[#0D5B2B]">
+              {storeKind === 'real_estate_office'
+                ? 'مكتب عقاري'
+                : storeKind === 'professional_seller'
+                ? 'تاجر محترف'
+                : 'محل تجاري حقيقي'}
+            </span>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">

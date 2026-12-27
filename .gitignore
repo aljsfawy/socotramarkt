@@ -19,9 +19,14 @@ Resend.txt
 *.keystore
 *.p12
 *.pem
+*.zip
+*.aab
+*keystore*
+*KEYSTORE*
 play-store-assets/*SECRET*
 play-store-assets/*keystore*
 play-store-assets/*.txt
+توقيع*.txt
 
 # Logs & Editor
 npm-debug.log*

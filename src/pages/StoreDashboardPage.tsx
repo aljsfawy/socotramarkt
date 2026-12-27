@@ -569,11 +569,11 @@ export const StoreDashboardPage: React.FC = () => {
           </Button>
           <Link to={`/store/${activeStore.slug}`}>
             <Button
-              variant="outline"
+              variant="primary"
               size="sm"
               icon={<ExternalLink className="h-4 w-4" />}
             >
-              الصفحة العامة
+              شاهد {isOffice ? 'مكتبك' : 'محلك'} الحقيقي
             </Button>
           </Link>
           <Link to={`/stores/${activeStore.id}/edit`}>
