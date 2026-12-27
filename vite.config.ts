@@ -29,6 +29,7 @@ export default defineConfig({
           supabase: ['@supabase/supabase-js'],
           charts: ['recharts'],
           maps: ['leaflet'],
+          three: ['three'],
         },
       },
     },

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   BadgeCheck,
@@ -59,7 +59,13 @@ import { useCart } from '../contexts/CartContext';
 import { useToast } from '../contexts/ToastContext';
 import { PropertyCard } from '../components/listings/PropertyCard';
 import { SocotraMap } from '../components/listings/SocotraMap';
-import { StoreVirtualShopfront } from '../components/stores/StoreVirtualShopfront';
+
+// Lazy-load Three.js 3D WebGL Showroom so Home page initial load stays blazing fast
+const LazyStoreVirtualShopfront = lazy(() =>
+  import('../components/stores/StoreVirtualShopfront').then((m) => ({
+    default: m.StoreVirtualShopfront,
+  }))
+);
 import { AnimatedTabs } from '../components/ui/AnimatedTabs';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -670,40 +676,46 @@ export const StorePublicPage: React.FC = () => {
           )}
         </div>
 
-        {/* Interactive 3D Boutique Display Shelves & Indoor Shop Walkthrough */}
-        <StoreVirtualShopfront
-          store={store}
-          products={products}
-          onAddToCart={(prod) => {
-            addToCart({
-              itemType: 'store_product',
-              productId: prod.id,
-              storeId: store.id,
-              storeName: store.name,
-              sellerId: store.owner_id,
-              title: prod.title,
-              unitPrice: prod.price,
-              currency: prod.currency,
-              quantity: 1,
-              maxQuantity: Math.max(1, prod.quantity),
-              imageUrl:
-                prod.images?.find((x) => x.is_cover)?.image_url ||
-                prod.images?.[0]?.image_url ||
-                store.cover_url ||
-                null,
-            });
-          }}
-          onInquireProduct={(prod) => {
-            if (!user) {
-              toast.info('سجّل دخولك أولاً للاستفسار عن المنتج');
-              navigate('/auth');
-              return;
-            }
-            setInquiryProduct(prod);
-            setInquiryOpen(true);
-          }}
-          onOpenLiveChat={handleStartLiveStoreChat}
-        />
+        {/* GENUINE INTERACTIVE THREE.JS WEBGL 3D STORE SHOWROOM */}
+        <Suspense
+          fallback={
+            <div className="mt-6 h-[420px] w-full animate-pulse rounded-[28px] border border-[#DCECE0] bg-[#EAF5EC]" />
+          }
+        >
+          <LazyStoreVirtualShopfront
+            store={store}
+            products={products}
+            onAddToCart={(prod) => {
+              addToCart({
+                itemType: 'store_product',
+                productId: prod.id,
+                storeId: store.id,
+                storeName: store.name,
+                sellerId: store.owner_id,
+                title: prod.title,
+                unitPrice: prod.price,
+                currency: prod.currency,
+                quantity: 1,
+                maxQuantity: Math.max(1, prod.quantity),
+                imageUrl:
+                  prod.images?.find((x) => x.is_cover)?.image_url ||
+                  prod.images?.[0]?.image_url ||
+                  store.cover_url ||
+                  null,
+              });
+            }}
+            onInquireProduct={(prod) => {
+              if (!user) {
+                toast.info('سجّل دخولك أولاً للاستفسار عن المنتج');
+                navigate('/auth');
+                return;
+              }
+              setInquiryProduct(prod);
+              setInquiryOpen(true);
+            }}
+            onOpenLiveChat={handleStartLiveStoreChat}
+          />
+        </Suspense>
 
         {/* Navigation Tabs */}
         <div className="my-6 flex flex-wrap items-center justify-between gap-3">
