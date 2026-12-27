@@ -35,6 +35,7 @@ interface StoreVirtualShopfrontProps {
   products: StoreProduct[];
   onAddToCart: (product: StoreProduct) => void;
   onInquireProduct: (product: StoreProduct) => void;
+  onInspectProduct?: (product: StoreProduct) => void;
   onOpenLiveChat: () => void;
 }
 
@@ -396,6 +397,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
   products,
   onAddToCart,
   onInquireProduct,
+  onInspectProduct,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [activePreset, setActivePreset] = useState<CameraPresetId>('walk_in');
@@ -1799,13 +1801,22 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
                   <MessageSquare className="h-3 w-3" />
                   اسأل البائع
                 </button>
+                {onInspectProduct && (
+                  <button
+                    type="button"
+                    onClick={() => onInspectProduct(selectedProduct)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#D4E9DA] bg-[#F4FAF5] px-2.5 py-1 text-[11px] font-bold text-[#0D5229]"
+                  >
+                    <Eye className="h-3 w-3" />
+                    التفاصيل
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onInquireProduct(selectedProduct)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#D4E9DA] bg-[#F4FAF5] px-2.5 py-1 text-[11px] font-bold text-[#0D5229]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#D4E9DA] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0D5229]"
                 >
-                  <Eye className="h-3 w-3" />
-                  طلب
+                  استفسار
                 </button>
               </div>
             </div>
@@ -1834,6 +1845,41 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       </div>
 
       {/* Bottom Live Service Counter Bar */}
+      {displayProducts.length > 0 && (
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#EBF3ED] bg-[#F8FCF9] px-4 py-2">
+          <span className="shrink-0 text-[11px] font-black text-[#0D5229]">
+            بضائع المحل ({displayProducts.length}):
+          </span>
+          {displayProducts.map((prod) => {
+            const active = selectedProduct?.id === prod.id;
+            return (
+              <button
+                key={prod.id}
+                type="button"
+                onClick={() => {
+                  setChatOpenInsideShop(false);
+                  setSelectedProduct(prod);
+                }}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                  active
+                    ? 'border-[#0D622F] bg-[#0D622F] text-white'
+                    : 'border-[#DCECE0] bg-white text-[#163628] hover:border-[#6BC644]'
+                }`}
+              >
+                <span className="max-w-[120px] truncate">{prod.title}</span>
+                <span
+                  className={`font-latin text-[10px] ${
+                    active ? 'text-[#FFE066]' : 'text-[#14813B]'
+                  }`}
+                >
+                  {formatPrice(prod.price, prod.currency)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5F1E9] bg-white px-4 py-3 text-xs sm:px-5">
         <span className="font-extrabold text-[#0D5229]">
           🏪 {store.name} •{' '}

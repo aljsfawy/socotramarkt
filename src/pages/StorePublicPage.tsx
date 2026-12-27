@@ -5,13 +5,10 @@ import {
   Building2,
   Clock,
   Heart,
-  ImageOff,
   MapPin,
   MessageCircle,
   MessageSquare,
-  Package,
   Phone,
-  Search,
   Share2,
   ShoppingCart,
   Sparkles,
@@ -23,7 +20,6 @@ import {
 import {
   checkIsFollowingStore,
   fetchStoreBySlug,
-  fetchStoreCategories,
   fetchStoreListings,
   fetchStoreProducts,
   fetchStoreReviews,
@@ -38,7 +34,6 @@ import { useSeo } from '../hooks/useSeo';
 import type {
   Listing,
   Store,
-  StoreCategory,
   StoreProduct,
   StoreReview,
 } from '../types/database';
@@ -113,7 +108,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { SkeletonBox } from '../components/ui/Skeleton';
 import { PageTransition } from '../components/motion/MotionPrimitives';
 
-type StorePublicTab = 'products' | 'properties' | 'reviews' | 'about';
+type StorePublicTab = 'properties' | 'reviews' | 'about';
 
 export const StorePublicPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -124,6 +119,7 @@ export const StorePublicPage: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
+  const [showStoreMap, setShowStoreMap] = useState(false);
 
   useSeo({
     title: store ? `${store.name} – ${store.region?.name_ar || 'سقطرى'}` : 'صفحة المتجر',
@@ -131,14 +127,11 @@ export const StorePublicPage: React.FC = () => {
       ? `${store.name} في ${store.region?.name_ar || 'جزيرة سقطرى'} اليمن – ${store.description || 'متجر ومكتب معتمد في سوق سقطرى'}`
       : 'تصفح المتاجر والمكاتب العقارية المعتمدة في جزيرة سقطرى – اليمن.',
   });
-  const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [properties, setProperties] = useState<Listing[]>([]);
   const [reviews, setReviews] = useState<StoreReview[]>([]);
 
-  const [activeTab, setActiveTab] = useState<StorePublicTab>('products');
-  const [productSearch, setProductSearch] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [activeTab, setActiveTab] = useState<StorePublicTab>('reviews');
   const [propertyFilter, setPropertyFilter] = useState<'all' | 'sale' | 'rent'>('all');
 
   // Follow state
@@ -184,7 +177,7 @@ export const StorePublicPage: React.FC = () => {
 
         setFollowersCount(st.followers_count ?? 0);
         setActiveTab(
-          st.store_kind === 'real_estate_office' ? 'properties' : 'products'
+          st.store_kind === 'real_estate_office' ? 'properties' : 'reviews'
         );
 
         if (st.status === 'approved') {
@@ -197,8 +190,7 @@ export const StorePublicPage: React.FC = () => {
           });
         }
 
-        const [cats, prods, props, revs, isFol] = await Promise.all([
-          fetchStoreCategories(st.id),
+        const [prods, props, revs, isFol] = await Promise.all([
           fetchStoreProducts(st.id, true),
           fetchStoreListings(st.id, true),
           fetchStoreReviews(st.id),
@@ -206,11 +198,13 @@ export const StorePublicPage: React.FC = () => {
         ]);
 
         if (!active) return;
-        setCategories(cats);
         setProducts(prods);
         setProperties(props);
         setReviews(revs);
         setFollowing(isFol);
+        if (props.length > 0 && st.store_kind === 'real_estate_office') {
+          setActiveTab('properties');
+        }
       })
       .catch(() => {
         if (active) setStore(null);
@@ -223,25 +217,6 @@ export const StorePublicPage: React.FC = () => {
       active = false;
     };
   }, [slug, user?.id]);
-
-  const featuredProducts = useMemo(
-    () => products.filter((p) => p.is_featured),
-    [products]
-  );
-
-  const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
-      if (selectedCategoryId && p.category_id !== selectedCategoryId) return false;
-      if (productSearch.trim()) {
-        const q = productSearch.trim().toLowerCase();
-        return (
-          p.title.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [products, selectedCategoryId, productSearch]);
 
   const filteredProperties = useMemo(() => {
     if (propertyFilter === 'all') return properties;
@@ -684,37 +659,56 @@ export const StorePublicPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Always-accessible Store Live Satellite Location Bar */}
+          {/* On-Demand Store Live Satellite Location Bar (Only opens when user clicks!) */}
           {(store.latitude || store.region?.latitude) && (
             <div className="mt-5 border-t border-[#EDF2EE] pt-4">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#123D32]">
                   <MapPin className="h-4 w-4 text-[#208568]" />
-                  موقع {isOffice ? 'المكتب' : 'المتجر'} على خريطة سقطرى المباشرة (
+                  موقع {isOffice ? 'المكتب' : 'المتجر'}:{' '}
                   {store.region?.name_ar ?? 'سقطرى'}
-                  {store.address ? ` - ${store.address}` : ''})
+                  {store.address ? ` - ${store.address}` : ''}
                 </p>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${
-                    store.latitude ?? store.region?.latitude
-                  },${store.longitude ?? store.region?.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-extrabold text-[#208568] hover:underline"
-                >
-                  فتح الاتجاهات في Google Maps ↗
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowStoreMap((v) => !v)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition',
+                      showStoreMap
+                        ? 'border-[#0C5A2B] bg-[#0C5A2B] text-white'
+                        : 'border-[#CBE6D2] bg-[#F2FBF4] text-[#0D5229] hover:bg-[#E4F7E9]'
+                    )}
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    {showStoreMap ? 'إخفاء الخريطة' : 'إظهار موقع المحل على الخريطة'}
+                  </button>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${
+                      store.latitude ?? store.region?.latitude
+                    },${store.longitude ?? store.region?.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-extrabold text-[#208568] hover:underline"
+                  >
+                    Google Maps ↗
+                  </a>
+                </div>
               </div>
-              <SocotraMap
-                latitude={store.latitude ?? store.region?.latitude}
-                longitude={store.longitude ?? store.region?.longitude}
-                heightClass="h-56 sm:h-64"
-              />
+              {showStoreMap && (
+                <div className="mt-3">
+                  <SocotraMap
+                    latitude={store.latitude ?? store.region?.latitude}
+                    longitude={store.longitude ?? store.region?.longitude}
+                    heightClass="h-56 sm:h-64"
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* GENUINE INTERACTIVE THREE.JS WEBGL 3D STORE SHOWROOM */}
+        {/* GENUINE INTERACTIVE THREE.JS WEBGL 3D STORE SHOWROOM (EXCLUSIVE HOME FOR ALL STORE PRODUCTS!) */}
         <Shop3DErrorBoundary>
           <Suspense
             fallback={
@@ -743,6 +737,7 @@ export const StorePublicPage: React.FC = () => {
                     null,
                 });
               }}
+              onInspectProduct={(prod) => setSelectedProduct(prod)}
               onInquireProduct={(prod) => {
                 if (!user) {
                   toast.info('سجّل دخولك أولاً للاستفسار عن المنتج');
@@ -757,23 +752,13 @@ export const StorePublicPage: React.FC = () => {
           </Suspense>
         </Shop3DErrorBoundary>
 
-        {/* Navigation Tabs */}
+        {/* Navigation Tabs (Products stay exclusively inside the 3D Store above!) */}
         <div className="my-6 flex flex-wrap items-center justify-between gap-3">
           <AnimatedTabs
             layoutId="store-public-tabs"
             activeTab={activeTab}
             onChange={setActiveTab}
             tabs={[
-              ...(!isOffice || products.length > 0
-                ? [
-                    {
-                      id: 'products' as const,
-                      label: 'المنتجات',
-                      count: products.length,
-                      icon: <Package className="h-4 w-4" />,
-                    },
-                  ]
-                : []),
               ...(isOffice || properties.length > 0
                 ? [
                     {
@@ -806,130 +791,6 @@ export const StorePublicPage: React.FC = () => {
             </Link>
           )}
         </div>
-
-        {/* TAB 1: STORE PRODUCTS */}
-        {activeTab === 'products' && (
-          <div className="space-y-8">
-            {/* Featured Products Strip */}
-            {featuredProducts.length > 0 && (
-              <div>
-                <h2 className="mb-4 flex items-center gap-2 text-lg font-extrabold text-[#123D32]">
-                  <Sparkles className="h-5 w-5 text-[#E9A83A]" />
-                  المنتجات المميزة
-                </h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {featuredProducts.map((prod) => (
-                    <StoreProductTile
-                      key={prod.id}
-                      product={prod}
-                      onOpen={() => setSelectedProduct(prod)}
-                      onAddToCart={() =>
-                        addToCart({
-                          itemType: 'store_product',
-                          productId: prod.id,
-                          storeId: store.id,
-                          storeName: store.name,
-                          sellerId: store.owner_id,
-                          title: prod.title,
-                          unitPrice: prod.price,
-                          currency: prod.currency,
-                          quantity: 1,
-                          maxQuantity: prod.quantity,
-                          imageUrl:
-                            prod.images?.find((i) => i.is_cover)?.image_url ||
-                            prod.images?.[0]?.image_url ||
-                            null,
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Search & Category Filter Inside Store */}
-            <div className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#616E6A]" />
-                <input
-                  type="text"
-                  value={productSearch}
-                  onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder={`ابحث داخل منتجات ${store.name}...`}
-                  className="input-field pr-9"
-                />
-              </div>
-              {categories.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategoryId('')}
-                    className={cn(
-                      'rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
-                      !selectedCategoryId
-                        ? 'bg-[#123D32] text-white'
-                        : 'bg-[#F6F7F5] text-[#252B29] hover:bg-[#E9F5F0]'
-                    )}
-                  >
-                    الكل
-                  </button>
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategoryId(cat.id)}
-                      className={cn(
-                        'rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
-                        selectedCategoryId === cat.id
-                          ? 'bg-[#123D32] text-white'
-                          : 'bg-[#F6F7F5] text-[#252B29] hover:bg-[#E9F5F0]'
-                      )}
-                    >
-                      {cat.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* All Approved Products */}
-            {filteredProducts.length === 0 ? (
-              <EmptyState
-                icon={<Package className="h-8 w-8" />}
-                title="لا توجد منتجات معتمدة مطابقة للبحث"
-                description="لم يتم إضافة منتجات معتمدة بعد أو لا توجد نتائج مطابقة لبحثك."
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredProducts.map((prod) => (
-                  <StoreProductTile
-                    key={prod.id}
-                    product={prod}
-                    onOpen={() => setSelectedProduct(prod)}
-                    onAddToCart={() =>
-                      addToCart({
-                        itemType: 'store_product',
-                        productId: prod.id,
-                        storeId: store.id,
-                        storeName: store.name,
-                        sellerId: store.owner_id,
-                        title: prod.title,
-                        unitPrice: prod.price,
-                        currency: prod.currency,
-                        quantity: 1,
-                        maxQuantity: prod.quantity,
-                        imageUrl:
-                          prod.images?.find((i) => i.is_cover)?.image_url ||
-                          prod.images?.[0]?.image_url ||
-                          null,
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* TAB 2: REAL ESTATE OFFICE PROPERTIES */}
         {activeTab === 'properties' && (
@@ -1165,14 +1026,46 @@ export const StorePublicPage: React.FC = () => {
 
             <div className="lg:col-span-6">
               <div className="surface-card p-6">
-                <h2 className="mb-3 text-base font-extrabold text-[#123D32]">
-                  موقع المتجر على خريطة سقطرى
-                </h2>
-                <SocotraMap
-                  latitude={store.latitude ?? store.region?.latitude ?? null}
-                  longitude={store.longitude ?? store.region?.longitude ?? null}
-                  heightClass="h-80"
-                />
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-extrabold text-[#123D32]">
+                    موقع المتجر على خريطة سقطرى
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowStoreMap((v) => !v)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition',
+                      showStoreMap
+                        ? 'border-[#0C5A2B] bg-[#0C5A2B] text-white'
+                        : 'border-[#CBE6D2] bg-[#F2FBF4] text-[#0D5229] hover:bg-[#E4F7E9]'
+                    )}
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    {showStoreMap ? 'إخفاء الخريطة' : 'إظهار الخريطة الآن'}
+                  </button>
+                </div>
+                {showStoreMap ? (
+                  <SocotraMap
+                    latitude={store.latitude ?? store.region?.latitude ?? null}
+                    longitude={store.longitude ?? store.region?.longitude ?? null}
+                    heightClass="h-80"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBE6D2] bg-[#F7FBF8] px-4 py-10 text-center">
+                    <MapPin className="mb-2 h-8 w-8 text-[#208568]" />
+                    <p className="text-xs font-bold text-[#123D32]">
+                      الخريطة مخفية لتسريع التصفح — اضغط لإظهار موقع المتجر عند الحاجة
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowStoreMap(true)}
+                      className="socotra-pill-green mt-3 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-black text-white"
+                    >
+                      <MapPin className="h-3.5 w-3.5" />
+                      عرض الخريطة المباشرة
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1374,95 +1267,5 @@ export const StorePublicPage: React.FC = () => {
         onClose={() => setSharePayload(null)}
       />
     </PageTransition>
-  );
-};
-
-const StoreProductTile: React.FC<{
-  product: StoreProduct;
-  onOpen: () => void;
-  onAddToCart: () => void;
-}> = ({ product, onOpen, onAddToCart }) => {
-  const cover =
-    product.images?.find((i) => i.is_cover)?.image_url ||
-    product.images?.[0]?.image_url;
-  const isSoldOut =
-    product.quantity <= 0 || product.availability_status === 'out_of_stock';
-  const avail = PRODUCT_AVAILABILITY_META[product.availability_status];
-
-  return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-[#DCE4DF] bg-white text-right shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-[#208568]/50 hover:shadow-card-hover">
-      <button type="button" onClick={onOpen} className="text-right">
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EEF3EF]">
-          {cover ? (
-            <img
-              src={cover}
-              alt={product.title}
-              loading="lazy"
-              className={cn(
-                'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]',
-                isSoldOut && 'opacity-65 grayscale'
-              )}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-[#8DA098]">
-              <ImageOff className="h-8 w-8" />
-            </div>
-          )}
-          <div className="absolute top-2.5 right-2.5 flex flex-wrap gap-1">
-            {isSoldOut ? (
-              <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-sm">
-                تم البيع / نفد المخزون
-              </span>
-            ) : (
-              <span
-                className={cn(
-                  'rounded-full border px-2 py-0.5 text-[10px] font-bold',
-                  avail.colorClass
-                )}
-              >
-                {avail.label}
-              </span>
-            )}
-            {product.is_featured && (
-              <span className="rounded-full bg-[#E9A83A] px-2 py-0.5 text-[10px] font-extrabold text-[#123D32]">
-                مميز
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="p-4 pb-2">
-          {product.category && (
-            <span className="text-[11px] font-bold text-[#208568]">
-              {product.category.name}
-            </span>
-          )}
-          <h3 className="mt-0.5 line-clamp-2 text-sm font-extrabold text-[#123D32] group-hover:text-[#208568]">
-            {product.title}
-          </h3>
-          <div className="mt-2 flex items-center justify-between">
-            <span className="font-latin text-base font-black text-[#123D32]">
-              {formatPrice(product.price, product.currency)}
-            </span>
-            <span className="text-[11px] font-semibold text-[#616E6A]">
-              المتوفر: <span className="font-latin">{product.quantity}</span>
-            </span>
-          </div>
-        </div>
-      </button>
-
-      <div className="mt-auto px-4 pb-4 pt-2">
-        <Button
-          variant={isSoldOut ? 'outline' : 'primary'}
-          size="sm"
-          disabled={isSoldOut}
-          onClick={onAddToCart}
-          className="w-full"
-          icon={<ShoppingCart className="h-3.5 w-3.5" />}
-        >
-          {isSoldOut ? 'تم البيع' : 'إضافة إلى السلة'}
-        </Button>
-      </div>
-    </div>
   );
 };

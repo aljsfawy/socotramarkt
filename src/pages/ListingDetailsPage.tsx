@@ -108,6 +108,7 @@ export const ListingDetailsPage: React.FC = () => {
   const [reportDetails, setReportDetails] = useState('');
   const [sendingReport, setSendingReport] = useState(false);
   const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const [showListingMap, setShowListingMap] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -511,21 +512,40 @@ export const ListingDetailsPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Location Map */}
+          {/* On-Demand Location Map (Only opens when user clicks!) */}
           <div className="surface-card p-6">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-lg font-extrabold text-[#123D32]">
-                الموقع على خريطة سقطرى
-              </h2>
-              <span className="text-xs font-bold text-[#208568]">
-                {listing.region?.name_ar}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-extrabold text-[#123D32]">
+                  الموقع على خريطة سقطرى
+                </h2>
+                <span className="text-xs font-bold text-[#208568]">
+                  {listing.region?.name_ar}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowListingMap((v) => !v)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-extrabold transition',
+                  showListingMap
+                    ? 'border-[#0C5A2B] bg-[#0C5A2B] text-white'
+                    : 'border-[#CBE6D2] bg-[#F2FBF4] text-[#0D5229] hover:bg-[#E4F7E9]'
+                )}
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                {showListingMap ? 'إخفاء الخريطة' : 'إظهار الموقع على الخريطة'}
+              </button>
             </div>
-            <SocotraMap
-              latitude={mapLat}
-              longitude={mapLng}
-              heightClass="h-72"
-            />
+            {showListingMap && (
+              <div className="mt-4">
+                <SocotraMap
+                  latitude={mapLat}
+                  longitude={mapLng}
+                  heightClass="h-72"
+                />
+              </div>
+            )}
           </div>
         </div>
 

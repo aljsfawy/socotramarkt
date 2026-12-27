@@ -156,29 +156,9 @@ export const HomePage: React.FC = () => {
       .filter((k): k is SectionType => k in SECTIONS_META);
   })();
 
-  // On-viewport lazy mount for Satellite Map (massive speed boost on mobile data!)
+  // On-demand Satellite Map mount (appears only when the user asks to show it!)
   const mapSectionRef = useRef<HTMLDivElement>(null);
   const [shouldMountMap, setShouldMountMap] = useState(false);
-
-  useEffect(() => {
-    const el = mapSectionRef.current;
-    if (!el || shouldMountMap) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setShouldMountMap(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldMountMap(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '240px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [shouldMountMap]);
 
   const mapListings = useMemo(
     () =>
@@ -623,24 +603,46 @@ export const HomePage: React.FC = () => {
             </div>
 
             {shouldMountMap ? (
-              <Suspense
-                fallback={
-                  <SkeletonBox className="h-[420px] w-full rounded-2xl sm:h-[480px]" />
-                }
-              >
-                <LazySocotraMap
-                  listings={mapListings}
-                  stores={approvedStores}
-                  showLegend
-                  heightClass="h-[420px] sm:h-[480px]"
-                />
-              </Suspense>
+              <div className="space-y-2.5">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShouldMountMap(false)}
+                    className="rounded-full border border-[#CBE6D2] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0D5229] hover:bg-[#EEFAEF]"
+                  >
+                    إخفاء الخريطة
+                  </button>
+                </div>
+                <Suspense
+                  fallback={
+                    <SkeletonBox className="h-[420px] w-full rounded-2xl sm:h-[480px]" />
+                  }
+                >
+                  <LazySocotraMap
+                    listings={mapListings}
+                    stores={approvedStores}
+                    showLegend
+                    heightClass="h-[420px] sm:h-[480px]"
+                  />
+                </Suspense>
+              </div>
             ) : (
-              <div className="flex h-[420px] w-full flex-col items-center justify-center gap-3 rounded-2xl border border-[#DCE4DF] bg-[#0B231D]/95 text-white sm:h-[480px]">
-                <Satellite className="h-9 w-9 animate-pulse text-[#E9A83A]" />
-                <p className="text-sm font-extrabold">
-                  جاري تجهيز خريطة سقطرى بالقمر الصناعي المباشر...
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#DCE4DF] bg-gradient-to-br from-[#0B2E1C] via-[#0F4929] to-[#176838] px-5 py-10 text-center text-white">
+                <Satellite className="h-9 w-9 text-[#E9A83A]" />
+                <p className="text-sm font-black">
+                  خريطة سقطرى المباشرة بالقمر الصناعي جاهزة عند الطلب
                 </p>
+                <p className="max-w-md text-xs text-white/80">
+                  أخفينا الخريطة تلقائياً لسرعة التصفح وتوفير الإنترنت — اضغط أدناه لإظهارها متى ما رغبت.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShouldMountMap(true)}
+                  className="socotra-pill-green inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-2.5 text-xs font-black text-white shadow-lg"
+                >
+                  <Satellite className="h-4 w-4 text-[#FFE066]" />
+                  إظهار خريطة سقطرى المباشرة الآن
+                </button>
               </div>
             )}
           </div>
