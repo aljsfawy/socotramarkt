@@ -4,19 +4,26 @@ import {
   ArrowRight,
   BadgeCheck,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Copy,
+  Flame,
   Heart,
   MapPin,
   MessageCircle,
   MessageSquare,
   Phone,
+  Play,
   Share2,
   ShoppingCart,
   Sparkles,
   Star,
   Store as StoreIcon,
+  Tag,
   Truck,
   Users,
+  X,
 } from 'lucide-react';
 import {
   checkIsFollowingStore,
@@ -29,14 +36,22 @@ import {
   submitStoreReview,
   toggleFollowStore,
 } from '../services/storesService';
+import {
+  fetchActiveDealsForStore,
+  fetchApprovedStoriesForStore,
+  recordStoreStoryView,
+} from '../services/growthService';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getOrCreateStoreConversation } from '../services/chatService';
 import { trackVisitorEvent } from '../services/analyticsService';
 import { useSeo } from '../hooks/useSeo';
 import type {
   Listing,
   Store,
+  StoreDeal,
   StoreProduct,
   StoreReview,
+  StoreStory,
 } from '../types/database';
 import {
   BUSINESS_TYPE_LABELS,
@@ -131,6 +146,9 @@ export const StorePublicPage: React.FC = () => {
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [properties, setProperties] = useState<Listing[]>([]);
   const [reviews, setReviews] = useState<StoreReview[]>([]);
+  const [storeDeals, setStoreDeals] = useState<StoreDeal[]>([]);
+  const [storeStories, setStoreStories] = useState<StoreStory[]>([]);
+  const [activeStoryIndex, setActiveStoryIndex] = useState<number | null>(null);
 
   const [activeTab, setActiveTab] = useState<StorePublicTab>('reviews');
   const [propertyFilter, setPropertyFilter] = useState<'all' | 'sale' | 'rent'>('all');
@@ -191,11 +209,13 @@ export const StorePublicPage: React.FC = () => {
           });
         }
 
-        const [prods, props, revs, isFol] = await Promise.all([
+        const [prods, props, revs, isFol, deals, stories] = await Promise.all([
           fetchStoreProducts(st.id, true),
           fetchStoreListings(st.id, true),
           fetchStoreReviews(st.id),
           user?.id ? checkIsFollowingStore(st.id, user.id) : Promise.resolve(false),
+          fetchActiveDealsForStore(st.id),
+          fetchApprovedStoriesForStore(st.id),
         ]);
 
         if (!active) return;
@@ -203,6 +223,8 @@ export const StorePublicPage: React.FC = () => {
         setProperties(props);
         setReviews(revs);
         setFollowing(isFol);
+        setStoreDeals(deals);
+        setStoreStories(stories);
         if (props.length > 0 && st.store_kind === 'real_estate_office') {
           setActiveTab('properties');
         }
@@ -218,6 +240,59 @@ export const StorePublicPage: React.FC = () => {
       active = false;
     };
   }, [slug, user?.id]);
+
+  // Real-Time Live Stock Sync: if any buyer reserves/purchases or cancels an order,
+  // every visitor currently inside this 3D store sees live stock updates instantly!
+  useEffect(() => {
+    if (!store?.id || !isSupabaseConfigured) return;
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const channel = supabase
+      .channel(`store-products-live-${store.id}-${suffix}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'store_products',
+          filter: `store_id=eq.${store.id}`,
+        },
+        (payload) => {
+          const updated = payload.new as Partial<StoreProduct> & { id?: string };
+          if (!updated?.id) return;
+          setProducts((prev) =>
+            prev.map((p) =>
+              p.id === updated.id
+                ? {
+                    ...p,
+                    quantity:
+                      typeof updated.quantity === 'number'
+                        ? updated.quantity
+                        : p.quantity,
+                    availability_status:
+                      updated.availability_status ?? p.availability_status,
+                    price:
+                      typeof updated.price === 'number' ? updated.price : p.price,
+                  }
+                : p
+            )
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [store?.id]);
+
+  // Record story view when customer opens a store story
+  useEffect(() => {
+    if (activeStoryIndex === null) return;
+    const current = storeStories[activeStoryIndex];
+    if (current?.id) {
+      recordStoreStoryView(current.id);
+    }
+  }, [activeStoryIndex, storeStories]);
 
   const filteredProperties = useMemo(() => {
     if (propertyFilter === 'all') return properties;
@@ -500,16 +575,47 @@ export const StorePublicPage: React.FC = () => {
         <div className="surface-card p-6 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              {/* Floating Shop Signboard Logo */}
-              <div className="socotra-pill-green -mt-16 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-white text-3xl font-black text-white shadow-elevated sm:h-28 sm:w-28">
-                {store.logo_url ? (
-                  <img
-                    src={store.logo_url}
-                    alt={store.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  store.name[0]
+              {/* Floating Shop Signboard Logo with Interactive Story Ring */}
+              <div className="relative -mt-16 shrink-0">
+                <button
+                  type="button"
+                  disabled={storeStories.length === 0}
+                  onClick={() => {
+                    if (storeStories.length > 0) setActiveStoryIndex(0);
+                  }}
+                  title={
+                    storeStories.length > 0
+                      ? `مشاهدة ستوري ${store.name} (${storeStories.length})`
+                      : store.name
+                  }
+                  className={cn(
+                    'relative flex h-24 w-24 items-center justify-center rounded-3xl p-1 shadow-elevated transition sm:h-28 sm:w-28',
+                    storeStories.length > 0
+                      ? 'cursor-pointer bg-gradient-to-tr from-[#E9A83A] via-[#2EA93F] to-[#0D622F] hover:scale-[1.03]'
+                      : 'cursor-default bg-white'
+                  )}
+                >
+                  <div className="socotra-pill-green flex h-full w-full items-center justify-center overflow-hidden rounded-[20px] border-2 border-white text-3xl font-black text-white">
+                    {store.logo_url ? (
+                      <img
+                        src={store.logo_url}
+                        alt={store.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      store.name[0]
+                    )}
+                  </div>
+                </button>
+                {storeStories.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveStoryIndex(0)}
+                    className="absolute -bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border-2 border-white bg-gradient-to-l from-[#0B5D28] to-[#2EA93F] px-2.5 py-0.5 text-[10px] font-black text-white shadow-md"
+                  >
+                    <Play className="h-2.5 w-2.5 fill-[#FFE066] text-[#FFE066]" />
+                    ستوري ({storeStories.length})
+                  </button>
                 )}
               </div>
 
@@ -721,6 +827,89 @@ export const StorePublicPage: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* ACTIVE STORE DEALS & COUPONS STRIP */}
+        {storeDeals.length > 0 && (
+          <div className="mt-5 rounded-[24px] border border-[#F2D58B] bg-gradient-to-l from-[#FFFBF0] via-white to-[#F2FBF4] p-4 shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                  <Flame className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-black text-[#0D5229]">
+                    عروض وكوبونات خصم حصرية من {store.name}
+                  </h2>
+                  <p className="text-[11px] font-semibold text-[#5E7068]">
+                    انسخ كود الخصم واستخدمه مباشرة في سلة المشتريات
+                  </p>
+                </div>
+              </div>
+              <Badge variant="accent">
+                {storeDeals.length} عرض نشط
+              </Badge>
+            </div>
+
+            <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+              {storeDeals.map((deal) => (
+                <div
+                  key={deal.id}
+                  className="flex w-72 shrink-0 flex-col justify-between rounded-2xl border border-[#E5EFE8] bg-white p-3.5 shadow-xs"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-2 text-xs font-black text-[#123D32]">
+                        {deal.title}
+                      </p>
+                      {deal.discount_percent > 0 && (
+                        <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 font-latin text-[10px] font-black text-white">
+                          -{deal.discount_percent}%
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-2">
+                      <span className="font-latin text-sm font-black text-[#0D622F]">
+                        {formatPrice(deal.deal_price, deal.currency)}
+                      </span>
+                      {deal.original_price > deal.deal_price && (
+                        <span className="font-latin text-[11px] text-[#8A9A92] line-through">
+                          {formatPrice(deal.original_price, deal.currency)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {deal.coupon_code && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(deal.coupon_code!);
+                          toast.success(
+                            `تم نسخ كود الخصم: ${deal.coupon_code}`,
+                            'الصقه في السلة للحصول على الخصم فوراً.'
+                          );
+                        } catch {
+                          toast.info(`كود الخصم: ${deal.coupon_code}`);
+                        }
+                      }}
+                      className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#0C5A2B]/40 bg-[#EFFAF2] px-3 py-1.5 text-xs font-black text-[#0D5229] transition hover:bg-[#E1F6E7]"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-latin">
+                        <Tag className="h-3.5 w-3.5 text-[#14813B]" />
+                        {deal.coupon_code}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#14813B]">
+                        <Copy className="h-3 w-3" />
+                        نسخ الكود
+                      </span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* GENUINE INTERACTIVE THREE.JS WEBGL 3D STORE SHOWROOM (EXCLUSIVE HOME FOR ALL STORE PRODUCTS!) */}
         <Shop3DErrorBoundary>
@@ -1280,6 +1469,137 @@ export const StorePublicPage: React.FC = () => {
         payload={sharePayload}
         onClose={() => setSharePayload(null)}
       />
+
+      {/* Full-Screen Store Story Viewer Overlay */}
+      {activeStoryIndex !== null && storeStories[activeStoryIndex] && (
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-[105] flex items-center justify-center bg-black/88 p-3 backdrop-blur-md"
+          onClick={() => setActiveStoryIndex(null)}
+        >
+          <div
+            className="relative flex max-h-[90dvh] w-full max-w-sm flex-col overflow-hidden rounded-[28px] border border-white/20 bg-[#0A2116] text-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Story Progress Bars */}
+            <div className="flex gap-1.5 px-3 pt-3">
+              {storeStories.map((stItem, idx) => (
+                <div
+                  key={stItem.id}
+                  className="h-1 flex-1 overflow-hidden rounded-full bg-white/25"
+                >
+                  <div
+                    className={cn(
+                      'h-full rounded-full bg-[#FFE066] transition-all',
+                      idx <= activeStoryIndex ? 'w-full' : 'w-0'
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                {store.logo_url ? (
+                  <img
+                    src={store.logo_url}
+                    alt={store.name}
+                    className="h-9 w-9 rounded-full border border-[#FFE066] object-cover"
+                  />
+                ) : (
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0D622F] text-sm font-black">
+                    {store.name[0]}
+                  </div>
+                )}
+                <div>
+                  <p className="text-xs font-black text-white">{store.name}</p>
+                  <p className="text-[10px] text-white/70">
+                    {formatRelativeTime(storeStories[activeStoryIndex].created_at)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveStoryIndex(null)}
+                aria-label="إغلاق الستوري"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Media */}
+            <div className="relative flex-1 overflow-hidden bg-black">
+              <img
+                src={storeStories[activeStoryIndex].media_url}
+                alt={storeStories[activeStoryIndex].title}
+                className="max-h-[58dvh] w-full object-contain"
+              />
+              {activeStoryIndex > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveStoryIndex((i) => (i !== null ? i - 1 : 0))}
+                  aria-label="السابق"
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              )}
+              {activeStoryIndex < storeStories.length - 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveStoryIndex((i) =>
+                      i !== null && i < storeStories.length - 1 ? i + 1 : null
+                    )
+                  }
+                  aria-label="التالي"
+                  className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              )}
+            </div>
+
+            {/* Caption & Price Footer */}
+            <div className="space-y-2 bg-gradient-to-t from-[#071D12] to-[#0B2D1B] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-white">
+                  {storeStories[activeStoryIndex].title}
+                </h3>
+                {storeStories[activeStoryIndex].price && (
+                  <span className="rounded-full bg-[#FFE066] px-2.5 py-0.5 font-latin text-xs font-black text-[#072B15]">
+                    {formatPrice(
+                      storeStories[activeStoryIndex].price!,
+                      storeStories[activeStoryIndex].currency
+                    )}
+                  </span>
+                )}
+              </div>
+              {storeStories[activeStoryIndex].caption && (
+                <p className="text-xs leading-relaxed text-white/85">
+                  {storeStories[activeStoryIndex].caption}
+                </p>
+              )}
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  variant="accent"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => {
+                    setActiveStoryIndex(null);
+                    handleStartLiveStoreChat();
+                  }}
+                  icon={<MessageSquare className="h-3.5 w-3.5" />}
+                >
+                  تواصل مع المتجر حول العرض
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </PageTransition>
   );
 };

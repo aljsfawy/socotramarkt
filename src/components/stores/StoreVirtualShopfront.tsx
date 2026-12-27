@@ -13,6 +13,7 @@ import {
   Move3d,
   Phone,
   RotateCw,
+  Search,
   ShoppingCart,
   Store as StoreIcon,
   UserCheck,
@@ -506,6 +507,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [chatOpenInsideShop, setChatOpenInsideShop] = useState(false);
   const [chatContextProduct, setChatContextProduct] = useState<StoreProduct | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [webglError, setWebglError] = useState(false);
 
   const showroom = useMemo(() => resolveStoreShowroom3D(store), [store]);
@@ -528,6 +530,27 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     () => products.slice(0, Math.min(totalShelfCapacity, sizeSpec.maxProducts)),
     [products, totalShelfCapacity, sizeSpec.maxProducts]
   );
+
+  // Keep selectedProduct synced if real-time stock changes while open!
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const latest = products.find((p) => p.id === selectedProduct.id);
+    if (latest && (latest.quantity !== selectedProduct.quantity || latest.availability_status !== selectedProduct.availability_status)) {
+      setSelectedProduct(latest);
+    }
+  }, [products, selectedProduct]);
+
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return displayProducts
+      .filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [displayProducts, searchQuery]);
 
   // Deterministic slot assignment shared between 3D engine & Shelf Inspector UI!
   const { slotAssignments, productsByShelf } = useMemo(() => {
@@ -2127,6 +2150,81 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           جولة 360°
         </button>
       </div>
+
+      {/* In-Store 3D Product Instant Search Bar (Walk directly to any product on its shelf!) */}
+      {displayProducts.length > 0 && (
+        <div className="relative border-b border-[#EBF3ED] bg-white px-4 py-2">
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-[#5E7068]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`ابحث عن بضاعة داخل ${store.name} للذهاب إلى رفّها فوراً...`}
+              className="w-full rounded-full border border-[#DCECE0] bg-[#F7FBF8] py-1.5 pr-8 pl-8 text-xs font-semibold text-[#14261E] focus:border-[#14813B] focus:bg-white focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="مسح البحث"
+                className="absolute left-2.5 text-[#61756B] hover:text-[#0D5229]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {searchQuery.trim() && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {searchMatches.length === 0 ? (
+                <p className="text-[11px] font-semibold text-[#6B7E74]">
+                  لا توجد بضاعة مطابقة لـ "{searchQuery}" داخل المحل حالياً.
+                </p>
+              ) : (
+                searchMatches.map((prod) => {
+                  const thumb =
+                    prod.images?.find((i) => i.is_cover)?.image_url ||
+                    prod.images?.[0]?.image_url ||
+                    '/sections/socotra-banner.jpg';
+                  const slotInfo =
+                    SHELF_ZONE_META[prod.shelf_slot || 'right_lower'];
+                  const soldOut =
+                    prod.quantity <= 0 ||
+                    prod.availability_status === 'out_of_stock';
+                  return (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        walkToProduct(prod);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-2xl border border-[#CBE6D2] bg-[#F4FBF6] px-2.5 py-1.5 text-right text-[11px] transition hover:border-[#0C5A2B] hover:bg-[#E7F8EC]"
+                    >
+                      <img
+                        src={thumb}
+                        alt={prod.title}
+                        className="h-7 w-7 rounded-lg object-cover"
+                      />
+                      <div>
+                        <p className="font-black text-[#0D5229]">{prod.title}</p>
+                        <p className="text-[10px] font-bold text-[#5B7065]">
+                          {slotInfo.icon} {slotInfo.shortLabel} •{' '}
+                          <span className="font-latin text-[#14813B]">
+                            {formatPrice(prod.price, prod.currency)}
+                          </span>
+                          {soldOut ? ' • نفد' : ` • متاح ${prod.quantity}`}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* LIVE 3D WEBGL SHOWROOM CANVAS */}
       <div

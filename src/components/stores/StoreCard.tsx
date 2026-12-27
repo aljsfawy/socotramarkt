@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BadgeCheck,
+  Box,
   Building2,
   Crown,
   MapPin,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Store } from '../../types/database';
 import { BUSINESS_TYPE_LABELS, STORE_KIND_LABELS } from '../../lib/constants';
+import { resolveStoreShowroom3D } from '../../lib/showroom3d';
 import { cn } from '../../lib/utils';
 
 interface StoreCardProps {
@@ -21,6 +23,7 @@ interface StoreCardProps {
 
 export const StoreCard: React.FC<StoreCardProps> = ({ store, className }) => {
   const isOffice = store.store_kind === 'real_estate_office';
+  const showroom = resolveStoreShowroom3D(store);
 
   return (
     <motion.article
@@ -45,7 +48,7 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store, className }) => {
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
             />
           )}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
           {/* Store Kind Pill */}
           <div className="absolute top-3 right-3 flex items-center gap-1.5">
@@ -79,6 +82,14 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store, className }) => {
                 موثق
               </span>
             )}
+          </div>
+
+          {/* 3D Showroom & Decor Pill */}
+          <div className="absolute bottom-2.5 left-3 flex items-center gap-1 rounded-full border border-white/35 bg-[#072B15]/80 px-2.5 py-0.5 text-[10px] font-black text-white shadow-sm backdrop-blur-sm">
+            <Box className="h-3 w-3 text-[#FFE066]" />
+            <span>
+              معرض 3D • {showroom.decor.emoji} {showroom.sizeSpec.labelAr}
+            </span>
           </div>
         </div>
 

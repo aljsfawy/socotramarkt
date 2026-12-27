@@ -47,6 +47,24 @@ export async function fetchStoreDeals(storeId: string): Promise<StoreDeal[]> {
   return (data ?? []) as StoreDeal[];
 }
 
+export async function fetchActiveDealsForStore(
+  storeId: string
+): Promise<StoreDeal[]> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase
+    .from('store_deals')
+    .select('*')
+    .eq('store_id', storeId)
+    .eq('is_active', true)
+    .gt('ends_at', new Date().toISOString())
+    .order('discount_percent', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  if (error) return [];
+  return (data ?? []) as StoreDeal[];
+}
+
 export async function createStoreDeal(payload: {
   store_id: string;
   product_id?: string | null;
@@ -464,6 +482,23 @@ export async function fetchStoreStoriesForOwner(
     .select('*')
     .eq('store_id', storeId)
     .order('created_at', { ascending: false });
+
+  if (error) return [];
+  return (data ?? []) as StoreStory[];
+}
+
+export async function fetchApprovedStoriesForStore(
+  storeId: string
+): Promise<StoreStory[]> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase
+    .from('store_stories')
+    .select('*')
+    .eq('store_id', storeId)
+    .eq('status', 'approved')
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order('created_at', { ascending: false })
+    .limit(12);
 
   if (error) return [];
   return (data ?? []) as StoreStory[];
