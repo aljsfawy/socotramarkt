@@ -31,6 +31,11 @@ const LazyCompareTrayAndModal = lazy(() =>
     default: m.CompareTrayAndModal,
   }))
 );
+const LazySoqotraAiAssistant = lazy(() =>
+  import('../ai/SoqotraAiAssistant').then((m) => ({
+    default: m.SoqotraAiAssistant,
+  }))
+);
 
 export const MainLayout: React.FC = () => {
   const { homeContent } = usePlatformSettings();
@@ -59,6 +64,7 @@ export const MainLayout: React.FC = () => {
         <MobileBottomNav />
         <LiveWhatsAppNotifier />
         <Suspense fallback={null}>
+          <LazySoqotraAiAssistant />
           <LazyCompareTrayAndModal />
           <LazyFloatingSupportChat />
           <LazyCartDrawer />

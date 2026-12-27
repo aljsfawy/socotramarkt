@@ -312,6 +312,52 @@ export interface PlatformStore3DSettings {
   ai_3d_note: string;
 }
 
+export type AiAssistantMode = 'buyer' | 'seller';
+
+export interface SoqotraAiFaq {
+  q: string;
+  a: string;
+}
+
+export interface SoqotraAiSettings {
+  enabled: boolean;
+  provider: 'cloudflare_workers_ai' | 'custom_backend';
+  model: string;
+  max_messages_per_user_daily: number;
+  max_global_daily_requests: number;
+  max_requests_per_minute: number;
+  allow_guests: boolean;
+  system_instructions: string;
+  faqs: SoqotraAiFaq[];
+}
+
+export interface AiResultCard {
+  kind: 'store_product' | 'store' | 'listing';
+  id: string;
+  title: string;
+  subtitle: string;
+  priceText?: string;
+  url: string;
+  available?: boolean;
+  imageUrl?: string | null;
+}
+
+export interface AiUsageLog {
+  id: string;
+  user_id: string | null;
+  session_key: string;
+  mode: AiAssistantMode;
+  provider: string;
+  model_name: string | null;
+  user_message: string;
+  assistant_reply: string | null;
+  matched_items_count: number;
+  status: 'success' | 'rate_limited' | 'quota_exceeded' | 'error' | 'disabled';
+  error_message: string | null;
+  latency_ms: number | null;
+  created_at: string;
+}
+
 export interface StoreProduct {
   id: string;
   store_id: string;

@@ -1959,9 +1959,32 @@ export const StoreDashboardPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#123D32]">
-              وصف المنتج
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#123D32]">
+                وصف المنتج
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('socotra:open-ai', {
+                      detail: {
+                        mode: 'seller',
+                        storeName: activeStore?.name,
+                        productTitle: prodTitle.trim() || undefined,
+                        prompt: prodTitle.trim()
+                          ? `اكتب وصفاً إعلانياً احترافياً لمنتج: ${prodTitle.trim()}`
+                          : 'ساعدني في كتابة وصف منتج احترافي لمتجري في سوق سقطرى',
+                      },
+                    })
+                  );
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[#CBE6D2] bg-[#EEF9F1] px-2.5 py-0.5 text-[10px] font-black text-[#0D5229] transition hover:bg-[#E1F6E7]"
+              >
+                <Sparkles className="h-3 w-3 text-[#E9A83A]" />
+                اكتب الوصف بـ SOQOTRA AI
+              </button>
+            </div>
             <textarea
               rows={3}
               value={prodDesc}

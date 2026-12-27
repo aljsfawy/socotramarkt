@@ -17,6 +17,7 @@ import {
   Ban,
   BarChart3,
   Bell,
+  Bot,
   Box,
   Building2,
   CalendarClock,
@@ -168,11 +169,13 @@ import { StoriesAdminTab } from '../components/admin/StoriesAdminTab';
 import { AppAndStorageAdminTab } from '../components/admin/AppAndStorageAdminTab';
 import { Store3DCustomizerModal } from '../components/stores/Store3DCustomizerModal';
 import { Admin3DGovernanceCard } from '../components/admin/Admin3DGovernanceCard';
+import { SoqotraAiAdminTab } from '../components/admin/SoqotraAiAdminTab';
 import { resolveStoreShowroom3D } from '../lib/showroom3d';
 
 type AdminTab =
   | 'overview'
   | 'analytics'
+  | 'soqotra_ai'
   | 'app_storage'
   | 'security'
   | 'invoices'
@@ -987,6 +990,11 @@ export const AdminDashboardPage: React.FC = () => {
             id: 'broadcast' as const,
             label: 'إشعارات وتحديثات المنصة',
             icon: Bell,
+          },
+          {
+            id: 'soqotra_ai' as const,
+            label: 'إدارة SOQOTRA AI',
+            icon: Bot,
           },
         ]
       : []),
@@ -1943,6 +1951,11 @@ export const AdminDashboardPage: React.FC = () => {
                     </table>
                   </div>
                 </div>
+              )}
+
+              {/* SOQOTRA AI ADMIN GOVERNANCE */}
+              {activeTab === 'soqotra_ai' && isSuperAdmin && user?.id && (
+                <SoqotraAiAdminTab adminId={user.id} />
               )}
 
               {/* STORES & REAL ESTATE OFFICES MODERATION */}
