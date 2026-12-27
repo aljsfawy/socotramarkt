@@ -97,8 +97,9 @@ export function subscribeToMyNotifications(
 ): () => void {
   if (!isSupabaseConfigured) return () => {};
 
+  const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const channel = supabase
-    .channel(`user-notifications-${userId}`)
+    .channel(`user-notifications-${userId}-${uniqueSuffix}`)
     .on(
       'postgres_changes',
       {

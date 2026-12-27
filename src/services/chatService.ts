@@ -171,8 +171,9 @@ export function subscribeToConversationMessages(
 ): () => void {
   if (!isSupabaseConfigured) return () => {};
 
+  const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const channel = supabase
-    .channel(`chat-messages-${conversationId}`)
+    .channel(`chat-messages-${conversationId}-${uniqueSuffix}`)
     .on(
       'postgres_changes',
       {
@@ -205,8 +206,9 @@ export function subscribeToConversationsUpdates(
 ): () => void {
   if (!isSupabaseConfigured) return () => {};
 
+  const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const channel = supabase
-    .channel(`chat-convs-${channelKey}`)
+    .channel(`chat-convs-${channelKey}-${uniqueSuffix}`)
     .on(
       'postgres_changes',
       {

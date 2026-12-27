@@ -39,6 +39,8 @@ export const LiveWhatsAppNotifier: React.FC = () => {
   const [showEnableBar, setShowEnableBar] = useState(false);
   const timerRef = useRef<number | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
+  const pathnameRef = useRef(location.pathname);
+  pathnameRef.current = location.pathname;
 
   const showIncomingAlert = (alert: IncomingAlert) => {
     if (seenIdsRef.current.has(alert.id)) return;
@@ -95,8 +97,9 @@ export const LiveWhatsAppNotifier: React.FC = () => {
   useEffect(() => {
     if (!user?.id || !isSupabaseConfigured) return;
 
+    const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const channel = supabase
-      .channel(`global-wa-chat-${user.id}`)
+      .channel(`global-wa-chat-${user.id}-${uniqueSuffix}`)
       .on(
         'postgres_changes',
         {
@@ -114,7 +117,7 @@ export const LiveWhatsAppNotifier: React.FC = () => {
           if (!msg?.id || !msg.sender_id || msg.sender_id === user.id) return;
 
           // If user is already inside /messages viewing that exact chat, still chime softly
-          const onMessagesPage = location.pathname.startsWith('/messages');
+          const onMessagesPage = pathnameRef.current.startsWith('/messages');
           const title = 'رسالة جديدة في سوق سقطرى';
           const body = (msg.body || 'وصلتك رسالة جديدة').slice(0, 120);
           const linkUrl = msg.conversation_id
@@ -141,7 +144,7 @@ export const LiveWhatsAppNotifier: React.FC = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, location.pathname]);
+  }, [user?.id]);
 
   const handleEnablePush = async () => {
     const res = await requestDevicePushPermission(user?.id);
