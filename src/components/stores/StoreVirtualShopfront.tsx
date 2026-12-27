@@ -164,6 +164,24 @@ function createAwningTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
 function createSignboardTexture(
   storeName: string,
   subtitle: string,
@@ -199,15 +217,13 @@ function createSignboardTexture(
     const ls = 186;
     ctx.save();
     ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.roundRect(lx - 6, ly - 6, ls + 12, ls + 12, 34);
+    drawRoundedRectPath(ctx, lx - 6, ly - 6, ls + 12, ls + 12, 34);
     ctx.fill();
     ctx.strokeStyle = '#FFE066';
     ctx.lineWidth = 5;
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.roundRect(lx, ly, ls, ls, 28);
+    drawRoundedRectPath(ctx, lx, ly, ls, ls, 28);
     ctx.clip();
     const scale = Math.max(ls / logoImg.naturalWidth, ls / logoImg.naturalHeight);
     const dw = logoImg.naturalWidth * scale;
@@ -358,53 +374,54 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     const container = mountRef.current;
     if (!container) return;
 
-    let renderer: THREE.WebGLRenderer;
+    let renderer: THREE.WebGLRenderer | null = null;
+    let controls: OrbitControls | null = null;
+    let ro: ResizeObserver | null = null;
+    let rafId = 0;
+    let cleanupListeners: (() => void) | null = null;
+
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
       });
-    } catch {
-      setWebglError(true);
-      return;
-    }
 
-    const width = container.clientWidth || 640;
-    const height = container.clientHeight || 440;
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 440;
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
 
-    // 1. Bright Sunlit Coastal Sky + Soft Depth Fog
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#D7EEF9');
-    scene.fog = new THREE.Fog('#E6F5FA', 16, 34);
+      // 1. Bright Sunlit Coastal Sky + Soft Depth Fog
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#D7EEF9');
+      scene.fog = new THREE.Fog('#E6F5FA', 16, 34);
 
-    // 2. Camera & 360° Touch/Mouse OrbitControls
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 70);
-    camera.position.set(...CAMERA_PRESETS.walk_in.pos);
+      // 2. Camera & 360° Touch/Mouse OrbitControls
+      const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 70);
+      camera.position.set(...CAMERA_PRESETS.walk_in.pos);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(...CAMERA_PRESETS.walk_in.target);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    controls.minPolarAngle = 0.22;
-    controls.minDistance = 1.6;
-    controls.maxDistance = 12.2;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.42;
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(...CAMERA_PRESETS.walk_in.target);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+      controls.minPolarAngle = 0.22;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 12.2;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.42;
 
-    const stopLerp = () => {
-      targetPresetRef.current.lerping = false;
-    };
-    controls.addEventListener('start', stopLerp);
+      const stopLerp = () => {
+        targetPresetRef.current.lerping = false;
+      };
+      controls.addEventListener('start', stopLerp);
 
     // 3. Architectural Boutique Lighting
     scene.add(new THREE.HemisphereLight(0xffffff, 0xcbe3d2, 1.1));
@@ -1009,78 +1026,91 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       downY = e.clientY;
     };
 
-    const onPointerUp = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(clickableMeshes, false);
-      if (hits.length > 0) {
-        const prod = meshToProduct.get(hits[0].object);
-        if (prod) setSelectedProduct(prod);
-      }
-    };
+      const activeRenderer = renderer;
+      const activeControls = controls;
 
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('pointerup', onPointerUp);
-
-    // 15. Resize Observer
-    const handleResize = () => {
-      if (!container) return;
-      const w = container.clientWidth || 640;
-      const h = container.clientHeight || 440;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-    const ro = new ResizeObserver(handleResize);
-    ro.observe(container);
-
-    // 16. Silky 60fps Animation Loop
-    let rafId = 0;
-    const clock = new THREE.Clock();
-
-    const animate = () => {
-      rafId = window.requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      controls.autoRotate = autoRotateRef.current && !targetPresetRef.current.lerping;
-
-      if (targetPresetRef.current.lerping) {
-        camera.position.lerp(targetPresetRef.current.pos, 0.08);
-        controls.target.lerp(targetPresetRef.current.target, 0.08);
-        if (
-          camera.position.distanceTo(targetPresetRef.current.pos) < 0.05 &&
-          controls.target.distanceTo(targetPresetRef.current.target) < 0.05
-        ) {
-          targetPresetRef.current.lerping = false;
+      const onPointerUp = (e: PointerEvent) => {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
+        const rect = activeRenderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0) {
+          const prod = meshToProduct.get(hits[0].object);
+          if (prod) setSelectedProduct(prod);
         }
+      };
+
+      activeRenderer.domElement.addEventListener('pointerdown', onPointerDown);
+      activeRenderer.domElement.addEventListener('pointerup', onPointerUp);
+
+      // 15. Resize Observer
+      const handleResize = () => {
+        if (!container) return;
+        const w = container.clientWidth || 640;
+        const h = container.clientHeight || 440;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        activeRenderer.setSize(w, h);
+      };
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(handleResize);
+        ro.observe(container);
       }
 
-      // Gentle breeze sway on 3D hanging clothes
-      swayingGarments.forEach((g, idx) => {
-        g.rotation.z = Math.sin(t * 1.4 + idx * 1.1) * 0.025;
-      });
+      // 16. Silky 60fps Animation Loop
+      const clock = new THREE.Clock();
 
-      // Gentle hover glow on hero center displays
-      floatingStands.forEach((m, idx) => {
-        m.position.y = (idx % 2 === 0 ? 0.04 : 0.02) + Math.sin(t * 2 + idx) * 0.025;
-      });
+      const animate = () => {
+        rafId = window.requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
 
-      controls.update();
-      renderer.render(scene, camera);
-    };
-    animate();
+        activeControls.autoRotate =
+          autoRotateRef.current && !targetPresetRef.current.lerping;
+
+        if (targetPresetRef.current.lerping) {
+          camera.position.lerp(targetPresetRef.current.pos, 0.08);
+          activeControls.target.lerp(targetPresetRef.current.target, 0.08);
+          if (
+            camera.position.distanceTo(targetPresetRef.current.pos) < 0.05 &&
+            activeControls.target.distanceTo(targetPresetRef.current.target) < 0.05
+          ) {
+            targetPresetRef.current.lerping = false;
+          }
+        }
+
+        // Gentle breeze sway on 3D hanging clothes
+        swayingGarments.forEach((g, idx) => {
+          g.rotation.z = Math.sin(t * 1.4 + idx * 1.1) * 0.025;
+        });
+
+        // Gentle hover glow on hero center displays
+        floatingStands.forEach((m, idx) => {
+          m.position.y = (idx % 2 === 0 ? 0.04 : 0.02) + Math.sin(t * 2 + idx) * 0.025;
+        });
+
+        activeControls.update();
+        activeRenderer.render(scene, camera);
+      };
+      animate();
+
+      cleanupListeners = () => {
+        activeControls.removeEventListener('start', stopLerp);
+        activeRenderer.domElement.removeEventListener('pointerdown', onPointerDown);
+        activeRenderer.domElement.removeEventListener('pointerup', onPointerUp);
+      };
+    } catch (err) {
+      console.error('[StoreVirtualShopfront 3D Error]', err);
+      setWebglError(true);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      ro.disconnect();
-      controls.removeEventListener('start', stopLerp);
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointerup', onPointerUp);
-      controls.dispose();
-      renderer.dispose();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      cleanupListeners?.();
+      controls?.dispose();
+      renderer?.dispose();
     };
   }, [
     store.id,

@@ -66,6 +66,44 @@ const LazyStoreVirtualShopfront = lazy(() =>
     default: m.StoreVirtualShopfront,
   }))
 );
+
+class Shop3DErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err: Error) {
+    console.error('[Shop3DErrorBoundary]', err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mt-6 rounded-[24px] border border-[#DCECE0] bg-[#F7FBF8] p-5 text-center">
+          <p className="text-sm font-black text-[#0D5229]">
+            تعذر تحميل صالة العرض ثلاثية الأبعاد (3D) مؤقتاً
+          </p>
+          <p className="mt-1 text-xs text-[#5E7068]">
+            يمكنك تصفح جميع منتجات المتجر بالأسفل أو إعادة المحاولة.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="socotra-pill-green mt-3 inline-flex items-center justify-center rounded-full px-5 py-2 text-xs font-black text-white"
+          >
+            إعادة تحميل العرض 3D
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import { AnimatedTabs } from '../components/ui/AnimatedTabs';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -677,45 +715,47 @@ export const StorePublicPage: React.FC = () => {
         </div>
 
         {/* GENUINE INTERACTIVE THREE.JS WEBGL 3D STORE SHOWROOM */}
-        <Suspense
-          fallback={
-            <div className="mt-6 h-[420px] w-full animate-pulse rounded-[28px] border border-[#DCECE0] bg-[#EAF5EC]" />
-          }
-        >
-          <LazyStoreVirtualShopfront
-            store={store}
-            products={products}
-            onAddToCart={(prod) => {
-              addToCart({
-                itemType: 'store_product',
-                productId: prod.id,
-                storeId: store.id,
-                storeName: store.name,
-                sellerId: store.owner_id,
-                title: prod.title,
-                unitPrice: prod.price,
-                currency: prod.currency,
-                quantity: 1,
-                maxQuantity: Math.max(1, prod.quantity),
-                imageUrl:
-                  prod.images?.find((x) => x.is_cover)?.image_url ||
-                  prod.images?.[0]?.image_url ||
-                  store.cover_url ||
-                  null,
-              });
-            }}
-            onInquireProduct={(prod) => {
-              if (!user) {
-                toast.info('سجّل دخولك أولاً للاستفسار عن المنتج');
-                navigate('/auth');
-                return;
-              }
-              setInquiryProduct(prod);
-              setInquiryOpen(true);
-            }}
-            onOpenLiveChat={handleStartLiveStoreChat}
-          />
-        </Suspense>
+        <Shop3DErrorBoundary>
+          <Suspense
+            fallback={
+              <div className="mt-6 h-[420px] w-full animate-pulse rounded-[28px] border border-[#DCECE0] bg-[#EAF5EC]" />
+            }
+          >
+            <LazyStoreVirtualShopfront
+              store={store}
+              products={products}
+              onAddToCart={(prod) => {
+                addToCart({
+                  itemType: 'store_product',
+                  productId: prod.id,
+                  storeId: store.id,
+                  storeName: store.name,
+                  sellerId: store.owner_id,
+                  title: prod.title,
+                  unitPrice: prod.price,
+                  currency: prod.currency,
+                  quantity: 1,
+                  maxQuantity: Math.max(1, prod.quantity),
+                  imageUrl:
+                    prod.images?.find((x) => x.is_cover)?.image_url ||
+                    prod.images?.[0]?.image_url ||
+                    store.cover_url ||
+                    null,
+                });
+              }}
+              onInquireProduct={(prod) => {
+                if (!user) {
+                  toast.info('سجّل دخولك أولاً للاستفسار عن المنتج');
+                  navigate('/auth');
+                  return;
+                }
+                setInquiryProduct(prod);
+                setInquiryOpen(true);
+              }}
+              onOpenLiveChat={handleStartLiveStoreChat}
+            />
+          </Suspense>
+        </Shop3DErrorBoundary>
 
         {/* Navigation Tabs */}
         <div className="my-6 flex flex-wrap items-center justify-between gap-3">

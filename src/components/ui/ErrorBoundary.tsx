@@ -2,6 +2,7 @@ import React from 'react';
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  errorMessage: string;
 }
 
 /**
@@ -14,18 +15,22 @@ export class ErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMessage: '' };
   }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Unknown error',
+    };
   }
 
-  componentDidCatch(error: Error) {
-    // Auto-reload once if a lazy chunk was replaced by a newer deployment
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[Socotra ErrorBoundary]', error, info);
+    // Auto-reload once if a lazy chunk was replaced by a newer deployment or Vite re-optimized deps
     const isChunkError =
-      /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError/i.test(
-        error.message || ''
+      /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Outdated Optimize Dep/i.test(
+        error?.message || ''
       );
     if (isChunkError && typeof window !== 'undefined') {
       const key = 'socotra_chunk_reloaded';
@@ -62,13 +67,44 @@ export class ErrorBoundary extends React.Component<
               <strong>سوق سقطرى</strong> أو ضعف الاتصال مؤقتاً. اضغط أدناه لإعادة
               التحميل بأحدث نسخة.
             </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="socotra-pill-green mt-5 inline-flex h-12 w-full items-center justify-center rounded-full text-sm font-black text-white transition hover:brightness-105"
-            >
-              تحديث الصفحة الآن
-            </button>
+            {this.state.errorMessage && (
+              <p
+                dir="ltr"
+                className="mt-3 rounded-xl bg-[#F4F8F5] px-3 py-2 font-mono text-[11px] text-[#5B7065] break-words"
+              >
+                {this.state.errorMessage}
+              </p>
+            )}
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.removeItem('socotra_chunk_reloaded');
+                  } catch {
+                    // ignore
+                  }
+                  window.location.reload();
+                }}
+                className="socotra-pill-green inline-flex h-12 w-full items-center justify-center rounded-full text-sm font-black text-white transition hover:brightness-105"
+              >
+                تحديث الصفحة الآن
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.removeItem('socotra_chunk_reloaded');
+                  } catch {
+                    // ignore
+                  }
+                  window.location.href = '/';
+                }}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#DCECE0] bg-white text-xs font-extrabold text-[#0D5229] hover:bg-[#F4FAF5]"
+              >
+                العودة إلى الصفحة الرئيسية
+              </button>
+            </div>
           </div>
         </div>
       </div>
