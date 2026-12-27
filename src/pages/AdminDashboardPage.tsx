@@ -17,6 +17,7 @@ import {
   Ban,
   BarChart3,
   Bell,
+  Box,
   Building2,
   CalendarClock,
   Camera,
@@ -165,6 +166,8 @@ import { InvoicesAdminTab } from '../components/admin/InvoicesAdminTab';
 import { SubscriptionsAdminTab } from '../components/admin/SubscriptionsAdminTab';
 import { StoriesAdminTab } from '../components/admin/StoriesAdminTab';
 import { AppAndStorageAdminTab } from '../components/admin/AppAndStorageAdminTab';
+import { Store3DCustomizerModal } from '../components/stores/Store3DCustomizerModal';
+import { resolveStoreShowroom3D } from '../lib/showroom3d';
 
 type AdminTab =
   | 'overview'
@@ -239,6 +242,9 @@ export const AdminDashboardPage: React.FC = () => {
     nextStatus: StoreStatus;
   } | null>(null);
   const [storeModReason, setStoreModReason] = useState('');
+
+  // Store 3D Size / Shelves / Decor / Owner Avatar Customizer Modal
+  const [customizing3DStore, setCustomizing3DStore] = useState<Store | null>(null);
 
   // Filters & search
   const [listingSearch, setListingSearch] = useState('');
@@ -1964,6 +1970,7 @@ export const AdminDashboardPage: React.FC = () => {
                       {stores.map((st) => {
                         const meta = STORE_STATUS_META[st.status];
                         const busy = actionBusyId === st.id;
+                        const s3d = resolveStoreShowroom3D(st);
                         return (
                           <tr key={st.id} className="hover:bg-[#F6F7F5]/60">
                             <td className="px-4 py-3">
@@ -1976,6 +1983,9 @@ export const AdminDashboardPage: React.FC = () => {
                               <p className="font-latin text-xs text-[#616E6A]">
                                 /store/{st.slug}
                               </p>
+                              <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#0C5A2B]/20 bg-[#ECF9F0] px-2 py-0.5 text-[10px] font-bold text-[#0C5A2B]">
+                                {s3d.decor.emoji} {s3d.sizeSpec.labelAr} • {s3d.config.shelf_tiers} طوابق ({s3d.totalShelfCapacity} خانة)
+                              </span>
                             </td>
                             <td className="px-4 py-3 text-xs">
                               <p className="font-bold text-[#252B29]">
@@ -2013,6 +2023,14 @@ export const AdminDashboardPage: React.FC = () => {
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap gap-1.5">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  onClick={() => setCustomizing3DStore(st)}
+                                  icon={<Box className="h-3.5 w-3.5" />}
+                                >
+                                  تخصيص 3D والرفوف
+                                </Button>
                                 {st.status !== 'approved' && (
                                   <Button
                                     variant="secondary"
@@ -3802,6 +3820,16 @@ export const AdminDashboardPage: React.FC = () => {
           </Button>
         </div>
       </Modal>
+
+      {/* Admin 3D Store Size, Shelves, Decor & Owner Avatar Customizer Modal */}
+      {user?.id && (
+        <Store3DCustomizerModal
+          store={customizing3DStore}
+          adminId={user.id}
+          onClose={() => setCustomizing3DStore(null)}
+          onSaved={loadAll}
+        />
+      )}
     </PageTransition>
   );
 };

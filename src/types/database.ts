@@ -235,7 +235,7 @@ export interface Store {
   updated_at: string;
   // Joined
   region?: Region | null;
-  owner?: Pick<Profile, 'id' | 'full_name' | 'email' | 'phone'> | null;
+  owner?: Pick<Profile, 'id' | 'full_name' | 'email' | 'phone' | 'avatar_url'> | null;
   followers_count?: number;
   average_rating?: number;
   reviews_count?: number;
@@ -281,6 +281,28 @@ export type ProductDisplayStyle =
   | 'mannequin_stand'
   | 'glass_case'
   | 'shelf_box';
+
+export type ShowroomSize = 'compact' | 'large' | 'mega';
+
+export type ShowroomDecorTheme =
+  | 'auto'
+  | 'clothing_boutique'
+  | 'electronics_tech'
+  | 'grocery_market'
+  | 'socotra_luxury'
+  | 'furniture_showroom'
+  | 'real_estate_office';
+
+export interface StoreShowroom3DConfig {
+  shop_size: ShowroomSize;
+  shelf_tiers: 2 | 3 | 4;
+  shelves_per_wall: 3 | 4 | 5 | 6;
+  decor_theme: ShowroomDecorTheme;
+  show_owner_avatar: boolean;
+  owner_avatar_url?: string | null;
+  owner_display_name?: string | null;
+  owner_greeting?: string | null;
+}
 
 export interface StoreProduct {
   id: string;

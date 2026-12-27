@@ -70,6 +70,8 @@ export const CreateEditStorePage: React.FC = () => {
   // Media URLs & Uploads
   const [logoUrl, setLogoUrl] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
+  const [ownerAvatarUrl, setOwnerAvatarUrl] = useState('');
+  const [existingShowroom3D, setExistingShowroom3D] = useState<Record<string, unknown>>({});
   const [shopPhotos, setShopPhotos] = useState<string[]>([]);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
 
@@ -136,6 +138,18 @@ export const CreateEditStorePage: React.FC = () => {
           setShopPhotos(existing.shop_photos || []);
           setDeliveryAvailable(Boolean(existing.extra_info?.delivery_available));
           setExtraNotes(String(existing.extra_info?.notes || ''));
+          const raw3d =
+            existing.extra_info &&
+            typeof existing.extra_info === 'object' &&
+            'showroom_3d' in existing.extra_info &&
+            existing.extra_info.showroom_3d &&
+            typeof existing.extra_info.showroom_3d === 'object'
+              ? (existing.extra_info.showroom_3d as Record<string, unknown>)
+              : {};
+          setExistingShowroom3D(raw3d);
+          if (typeof raw3d.owner_avatar_url === 'string') {
+            setOwnerAvatarUrl(raw3d.owner_avatar_url);
+          }
         }
       } finally {
         if (active) setLoading(false);
@@ -200,7 +214,7 @@ export const CreateEditStorePage: React.FC = () => {
   };
 
   const handleUploadSingle = async (
-    field: 'logo' | 'cover',
+    field: 'logo' | 'cover' | 'owner_avatar',
     file: File | undefined
   ) => {
     if (!file || !user?.id) return;
@@ -216,8 +230,15 @@ export const CreateEditStorePage: React.FC = () => {
         file
       );
       if (field === 'logo') setLogoUrl(publicUrl);
-      else setCoverUrl(publicUrl);
-      toast.success(field === 'logo' ? 'تم رفع الشعار بنجاح' : 'تم رفع الغلاف بنجاح');
+      else if (field === 'cover') setCoverUrl(publicUrl);
+      else setOwnerAvatarUrl(publicUrl);
+      toast.success(
+        field === 'logo'
+          ? 'تم رفع الشعار بنجاح'
+          : field === 'cover'
+          ? 'تم رفع الغلاف بنجاح'
+          : 'تم رفع صورة صاحب المحل لمجسم الدردشة 3D بنجاح'
+      );
     } catch (err) {
       toast.error('تعذر رفع الصورة', err instanceof Error ? err.message : undefined);
     } finally {
@@ -297,6 +318,12 @@ export const CreateEditStorePage: React.FC = () => {
       extra_info: {
         delivery_available: deliveryAvailable,
         notes: extraNotes.trim(),
+        showroom_3d: {
+          ...existingShowroom3D,
+          ...(ownerAvatarUrl.trim()
+            ? { owner_avatar_url: ownerAvatarUrl.trim() }
+            : {}),
+        },
       },
     };
 
@@ -624,6 +651,43 @@ export const CreateEditStorePage: React.FC = () => {
                     />
                   </label>
                 </div>
+              </div>
+            </div>
+
+            {/* 3D Shopkeeper / Owner Portrait Uploader */}
+            <div className="rounded-2xl border border-[#0C5A2B]/20 bg-gradient-to-l from-[#F4FBF6] to-[#FFFDF7] p-4">
+              <p className="mb-0.5 text-xs font-extrabold text-[#0C5A2B]">
+                صورة صاحب المحل / البائع لمجسم الدردشة داخل المحل (3D)
+              </p>
+              <p className="mb-2.5 text-[11px] text-[#5B7065]">
+                تظهر صورتك داخل مجسم البائع خلف الكاشير في المحل ثلاثي الأبعاد ليتحدث معك الزبائن مباشرة!
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#E9A83A] bg-white">
+                  {ownerAvatarUrl ? (
+                    <img
+                      src={ownerAvatarUrl}
+                      alt="صورة صاحب المحل"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <StoreIcon className="h-6 w-6 text-[#8DA098]" />
+                  )}
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DCE4DF] bg-white px-3.5 py-2 text-xs font-bold text-[#123D32] hover:border-[#208568]">
+                  <Camera className="h-4 w-4 text-[#208568]" />
+                  {uploadingField === 'owner_avatar'
+                    ? 'جاري الرفع...'
+                    : 'رفع صورة صاحب المحل'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      handleUploadSingle('owner_avatar', e.target.files?.[0])
+                    }
+                    className="hidden"
+                  />
+                </label>
               </div>
             </div>
 

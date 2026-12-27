@@ -14,6 +14,7 @@ import type {
   SectionType,
   Store,
   StoreProduct,
+  StoreShowroom3DConfig,
   StoreStatus,
   UserRole,
 } from '../types/database';
@@ -527,12 +528,46 @@ export async function fetchAllStoresAdmin(): Promise<Store[]> {
       `
       *,
       region:regions(*),
-      owner:profiles!stores_owner_id_fkey(id, full_name, email, phone)
+      owner:profiles!stores_owner_id_fkey(id, full_name, email, phone, avatar_url)
     `
     )
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as Store[];
+}
+
+export async function updateStore3DConfigAdmin(params: {
+  storeId: string;
+  adminId: string;
+  existingExtraInfo?: Record<string, unknown> | null;
+  config: StoreShowroom3DConfig;
+}): Promise<void> {
+  const nextExtraInfo: Record<string, unknown> = {
+    ...(params.existingExtraInfo && typeof params.existingExtraInfo === 'object'
+      ? params.existingExtraInfo
+      : {}),
+    showroom_3d: params.config,
+  };
+
+  const { error } = await supabase
+    .from('stores')
+    .update({ extra_info: nextExtraInfo })
+    .eq('id', params.storeId);
+  if (error) throw error;
+
+  await logAdminAction(
+    params.adminId,
+    'update_store_3d_config',
+    'store',
+    params.storeId,
+    {
+      shop_size: params.config.shop_size,
+      shelf_tiers: params.config.shelf_tiers,
+      shelves_per_wall: params.config.shelves_per_wall,
+      decor_theme: params.config.decor_theme,
+      show_owner_avatar: params.config.show_owner_avatar,
+    }
+  );
 }
 
 export async function updateStoreStatusAdmin(params: {
