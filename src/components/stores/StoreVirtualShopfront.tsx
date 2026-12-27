@@ -1,23 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+  ArrowLeft,
   ArrowRight,
   Box,
-  Camera,
   Eye,
+  Headphones,
+  Home,
   Layers,
   Maximize2,
   MessageSquare,
   Minimize2,
-  Move3d,
-  Phone,
   RotateCw,
   Search,
   ShoppingCart,
   Store as StoreIcon,
-  UserCheck,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type {
   ProductDisplayStyle,
@@ -29,17 +31,21 @@ import {
   resolveStoreShowroom3D,
   type DecorThemeSpec,
 } from '../../lib/showroom3d';
+import { BUSINESS_TYPE_LABELS } from '../../lib/constants';
 import { formatPrice } from '../../lib/utils';
-import { Button } from '../ui/Button';
 import { InStoreLiveChatPanel } from './InStoreLiveChatPanel';
 
 interface StoreVirtualShopfrontProps {
   store: Store;
   products: StoreProduct[];
+  cartCount?: number;
+  onOpenCart?: () => void;
   onAddToCart: (product: StoreProduct) => void;
   onInquireProduct: (product: StoreProduct) => void;
   onInspectProduct?: (product: StoreProduct) => void;
   onOpenLiveChat: () => void;
+  onOpenHelp?: () => void;
+  onBackToStores?: () => void;
 }
 
 type CameraPresetId =
@@ -54,35 +60,35 @@ const SHELF_ZONE_META: Record<
   ShelfSlotType,
   { label: string; icon: string; shortLabel: string }
 > = {
-  window_display: {
-    label: 'فاترينة الواجهة الزجاجية',
-    shortLabel: 'فاترينة الواجهة',
-    icon: '🪟',
-  },
   center_island: {
     label: 'طاولة العرض الوسطى VIP',
     shortLabel: 'طاولة الوسط',
     icon: '👑',
   },
-  right_lower: {
-    label: 'الرف الأيمن السفلي',
-    shortLabel: 'الأيمن السفلي',
-    icon: '➡️',
-  },
-  right_upper: {
-    label: 'الأرفف اليمنى العلوية',
-    shortLabel: 'الأيمن العلوي',
-    icon: '↗️',
-  },
   left_lower: {
-    label: 'الرف الأيسر السفلي',
-    shortLabel: 'الأيسر السفلي',
-    icon: '⬅️',
+    label: 'الرف الأيسر (منتجات مميزة)',
+    shortLabel: 'القسم الأيسر',
+    icon: '🍯',
+  },
+  right_lower: {
+    label: 'الرف الأيمن (تشكيلة المحل)',
+    shortLabel: 'القسم الأيمن',
+    icon: '🎁',
   },
   left_upper: {
     label: 'الأرفف اليسرى العلوية',
     shortLabel: 'الأيسر العلوي',
-    icon: '↖️',
+    icon: '✨',
+  },
+  right_upper: {
+    label: 'الأرفف اليمنى العلوية',
+    shortLabel: 'الأيمن العلوي',
+    icon: '🛍️',
+  },
+  window_display: {
+    label: 'فاترينة الواجهة الأمامية',
+    shortLabel: 'الواجهة',
+    icon: '🪟',
   },
 };
 
@@ -104,7 +110,8 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
-function createFloorTexture(
+/** High-gloss veined warm cream marble floor (matches the luxury gallery mockup!) */
+function createLuxuryFloorTexture(
   decor: DecorThemeSpec,
   repeatScale: number
 ): THREE.CanvasTexture {
@@ -112,51 +119,44 @@ function createFloorTexture(
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = decor.floorPrimary;
-  ctx.fillRect(0, 0, 512, 512);
 
   if (decor.floorStyle === 'parquet') {
+    ctx.fillStyle = '#F5EFE4';
+    ctx.fillRect(0, 0, 512, 512);
     const plankW = 128;
     const plankH = 32;
     for (let y = 0; y < 512; y += plankH) {
       const offset = ((y / plankH) % 2) * (plankW / 2);
       for (let x = -plankW; x < 512 + plankW; x += plankW) {
         const alt = ((x + y) / 32) % 2 === 0;
-        ctx.fillStyle = alt ? decor.floorPrimary : decor.floorSecondary;
+        ctx.fillStyle = alt ? '#F6F0E4' : '#ECE2CF';
         ctx.fillRect(x + offset + 1, y + 1, plankW - 2, plankH - 2);
-        ctx.strokeStyle = 'rgba(130, 95, 55, 0.16)';
+        ctx.strokeStyle = 'rgba(155, 120, 75, 0.14)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x + offset + 1, y + 1, plankW - 2, plankH - 2);
       }
     }
-  } else if (decor.floorStyle === 'tech_tile') {
-    const step = 128;
-    for (let y = 0; y < 512; y += step) {
-      for (let x = 0; x < 512; x += step) {
-        const alt = (x / step + y / step) % 2 === 0;
-        ctx.fillStyle = alt ? decor.floorPrimary : decor.floorSecondary;
-        ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
-      }
-    }
   } else {
+    // High-gloss warm cream-beige veined Italian marble tiles
+    ctx.fillStyle = '#F8F4EC';
+    ctx.fillRect(0, 0, 512, 512);
     const step = 128;
     for (let y = 0; y < 512; y += step) {
       for (let x = 0; x < 512; x += step) {
         const alt = (x / step + y / step) % 2 === 0;
-        ctx.fillStyle = alt ? decor.floorPrimary : decor.floorSecondary;
+        ctx.fillStyle = alt ? '#FAF7F1' : '#F3ECE0';
         ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
-        ctx.strokeStyle = 'rgba(160,190,170,0.22)';
-        ctx.lineWidth = 1.5;
+
+        // Soft warm gold-grey marble veins
+        ctx.strokeStyle = 'rgba(196, 178, 146, 0.34)';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(x + 14, y + 22);
-        ctx.quadraticCurveTo(x + 64, y + 72, x + 110, y + 108);
+        ctx.moveTo(x + 10, y + 18);
+        ctx.bezierCurveTo(x + 48, y + 52, x + 78, y + 40, x + 116, y + 112);
         ctx.stroke();
 
-        ctx.strokeStyle = '#DCE8DF';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(218, 206, 186, 0.45)';
+        ctx.lineWidth = 1.5;
         ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
       }
     }
@@ -170,61 +170,67 @@ function createFloorTexture(
   return tex;
 }
 
-function createAwningTexture(decor: DecorThemeSpec): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 128;
-  const ctx = c.getContext('2d')!;
-  const stripes = 14;
-  const sw = 512 / stripes;
-  for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 === 0 ? decor.awningPrimary : '#FFFFFF';
-    ctx.fillRect(i * sw, 0, sw, 128);
-  }
-  ctx.fillStyle = decor.awningAccent;
-  ctx.fillRect(0, 114, 512, 14);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createSignboardTexture(
+/**
+ * Panoramic Luxury Rounded Fascia Signboard (EXACTLY matching the mockup!):
+ * - Deep emerald gradient with glowing golden rounded border
+ * - Real Socotra Dragon's Blood Tree scenic horizon blended seamlessly on the right
+ * - Real Store Logo / emblem glowing on the left
+ * - Crisp bold white Arabic Store Name + subtitle in the center
+ */
+function createPanoramicFasciaTexture(
   storeName: string,
   subtitle: string,
   decor: DecorThemeSpec,
-  logoImg?: HTMLImageElement
+  logoImg?: HTMLImageElement,
+  scenicImg?: HTMLImageElement
 ): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 300;
+  c.width = 1400;
+  c.height = 310;
   const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 1400, 310);
 
-  const grad = ctx.createLinearGradient(0, 0, 1024, 300);
-  grad.addColorStop(0, decor.signGradStart);
-  grad.addColorStop(0.5, decor.signGradMid);
-  grad.addColorStop(1, decor.signGradEnd);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 300);
+  // Outer emerald rounded frame
+  ctx.save();
+  drawRoundedRectPath(ctx, 10, 10, 1380, 290, 44);
+  const bgGrad = ctx.createLinearGradient(0, 0, 1400, 310);
+  bgGrad.addColorStop(0, decor.signGradStart);
+  bgGrad.addColorStop(0.55, decor.signGradMid);
+  bgGrad.addColorStop(1, decor.signGradEnd);
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+  ctx.clip();
 
-  ctx.strokeStyle = decor.accentColor;
-  ctx.lineWidth = 9;
-  ctx.strokeRect(12, 12, 1000, 276);
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(26, 26, 972, 248);
+  // Blend real Socotra scenic Dragon's Blood Tree landscape on the right side!
+  if (scenicImg && scenicImg.complete && scenicImg.naturalWidth > 0) {
+    const sw = 540;
+    const sh = 310;
+    ctx.drawImage(scenicImg, 1400 - sw, 0, sw, sh);
+    const fadeGrad = ctx.createLinearGradient(1400 - sw, 0, 1400 - sw + 220, 0);
+    fadeGrad.addColorStop(0, decor.signGradMid);
+    fadeGrad.addColorStop(0.55, 'rgba(15, 79, 44, 0.72)');
+    fadeGrad.addColorStop(1, 'rgba(15, 79, 44, 0.08)');
+    ctx.fillStyle = fadeGrad;
+    ctx.fillRect(1400 - sw, 0, 260, sh);
+  }
 
-  const hasLogo = Boolean(logoImg && logoImg.complete && logoImg.naturalWidth > 0);
-  const textCenterX = hasLogo ? 420 : 512;
+  // Soft warm ambient glow behind logo on the left
+  const leftGlow = ctx.createRadialGradient(175, 155, 20, 175, 155, 160);
+  leftGlow.addColorStop(0, 'rgba(255, 224, 102, 0.32)');
+  leftGlow.addColorStop(1, 'rgba(255, 224, 102, 0)');
+  ctx.fillStyle = leftGlow;
+  ctx.fillRect(10, 10, 360, 290);
 
-  if (hasLogo && logoImg) {
-    const lx = 790;
-    const ly = 56;
-    const ls = 186;
+  // Real Store Logo on the left inside illuminated rounded gold frame
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+    const lx = 74;
+    const ly = 64;
+    const ls = 182;
     ctx.save();
     ctx.fillStyle = '#FFFFFF';
     drawRoundedRectPath(ctx, lx - 6, ly - 6, ls + 12, ls + 12, 34);
     ctx.fill();
-    ctx.strokeStyle = decor.accentColor;
+    ctx.strokeStyle = '#F7D774';
     ctx.lineWidth = 5;
     ctx.stroke();
 
@@ -237,19 +243,86 @@ function createSignboardTexture(
     ctx.restore();
   }
 
+  // Store Name & Subtitle centered with subtle warm shadow
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+  ctx.shadowBlur = 12;
   ctx.fillStyle = '#FFFFFF';
+  ctx.direction = 'rtl';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.font = '900 72px Tajawal, "Segoe UI", sans-serif';
+  ctx.fillText(storeName.slice(0, 26), 680, 126);
+
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = '#F7F3DF';
+  ctx.font = '700 34px Tajawal, "Segoe UI", sans-serif';
+  ctx.fillText(subtitle.slice(0, 42), 680, 210);
+  ctx.restore();
+
+  // Glowing golden inner rounded molding rim (exactly like the mockup!)
+  drawRoundedRectPath(ctx, 16, 16, 1368, 278, 38);
+  ctx.strokeStyle = '#F9E28B';
+  ctx.lineWidth = 9;
+  ctx.stroke();
+
+  drawRoundedRectPath(ctx, 26, 26, 1348, 258, 30);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Cream-White Back Feature Wall Panel with Golden Halo Border + Logo + Title (Matches Mockup Back Wall!) */
+function createBackFeatureWallTexture(
+  storeName: string,
+  subtitle: string,
+  decor: DecorThemeSpec,
+  logoImg?: HTMLImageElement
+): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 640;
+  const ctx = c.getContext('2d')!;
+
+  const grad = ctx.createRadialGradient(512, 290, 40, 512, 320, 560);
+  grad.addColorStop(0, '#FFFDF7');
+  grad.addColorStop(1, '#F3EDE0');
+  ctx.fillStyle = grad;
+  drawRoundedRectPath(ctx, 12, 12, 1000, 616, 46);
+  ctx.fill();
+
+  // Warm golden illuminated outline border
+  ctx.strokeStyle = '#F5D67B';
+  ctx.lineWidth = 14;
+  ctx.stroke();
+
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+    const ls = 210;
+    const lx = 512 - ls / 2;
+    const ly = 72;
+    ctx.save();
+    drawRoundedRectPath(ctx, lx, ly, ls, ls, 36);
+    ctx.clip();
+    const scale = Math.max(ls / logoImg.naturalWidth, ls / logoImg.naturalHeight);
+    const dw = logoImg.naturalWidth * scale;
+    const dh = logoImg.naturalHeight * scale;
+    ctx.drawImage(logoImg, lx + (ls - dw) / 2, ly + (ls - dh) / 2, dw, dh);
+    ctx.restore();
+  }
+
   ctx.direction = 'rtl';
-  ctx.font = '900 60px Tajawal, "Segoe UI", sans-serif';
-  ctx.fillText(storeName.slice(0, 28), textCenterX, 118);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = decor.backWallColor;
+  ctx.font = '900 76px Tajawal, "Segoe UI", sans-serif';
+  ctx.fillText(storeName.slice(0, 22), 512, 378);
 
-  ctx.fillStyle = decor.accentColor;
-  ctx.fillRect(textCenterX - 135, 174, 270, 5);
-
-  ctx.fillStyle = '#EBFBF0';
-  ctx.font = '700 28px Tajawal, "Segoe UI", sans-serif';
-  ctx.fillText(subtitle.slice(0, 44), textCenterX, 224);
+  ctx.fillStyle = '#395547';
+  ctx.font = '700 34px Tajawal, "Segoe UI", sans-serif';
+  ctx.fillText(subtitle.slice(0, 38), 512, 462);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -318,21 +391,21 @@ function createSpeechBubbleTexture(
 ): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 640;
-  c.height = 190;
+  c.height = 180;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 640, 190);
+  ctx.clearRect(0, 0, 640, 180);
 
   ctx.fillStyle = '#FFFFFF';
-  drawRoundedRectPath(ctx, 14, 14, 612, 134, 42);
+  drawRoundedRectPath(ctx, 14, 12, 612, 128, 40);
   ctx.fill();
   ctx.strokeStyle = accentColor;
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 6;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(295, 146);
-  ctx.lineTo(345, 146);
-  ctx.lineTo(320, 180);
+  ctx.moveTo(295, 138);
+  ctx.lineTo(345, 138);
+  ctx.lineTo(320, 172);
   ctx.closePath();
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
@@ -345,21 +418,17 @@ function createSpeechBubbleTexture(
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#0D5229';
   ctx.font = '900 32px Tajawal, "Segoe UI", sans-serif';
-  ctx.fillText(`💬 تحدث مع ${ownerName.slice(0, 18)}`, 320, 62);
+  ctx.fillText(`💬 تحدث مع ${ownerName.slice(0, 18)}`, 320, 58);
 
   ctx.fillStyle = '#15803D';
-  ctx.font = '700 24px Tajawal, "Segoe UI", sans-serif';
-  ctx.fillText('اضغط هنا للدردشة المباشرة داخل المحل', 320, 112);
+  ctx.font = '700 23px Tajawal, "Segoe UI", sans-serif';
+  ctx.fillText('اضغط عليّ للدردشة المباشرة داخل المحل', 320, 106);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/**
- * Full-bleed crisp real product photo texture (looks like real physical merchandise / packaging / apparel,
- * NOT a flat UI card!) — price sits separately on a realistic physical shelf-edge price tag!
- */
 function createRealProductPhotoTexture(
   title: string,
   decor: DecorThemeSpec,
@@ -378,10 +447,9 @@ function createRealProductPhotoTexture(
     const dh = img.naturalHeight * scale;
     ctx.drawImage(img, (420 - dw) / 2, (460 - dh) / 2, dw, dh);
 
-    // Subtle luxury vignette at bottom edge for crisp title imprint
     const grad = ctx.createLinearGradient(0, 355, 0, 460);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(1, 'rgba(6,28,15,0.82)');
+    grad.addColorStop(1, 'rgba(8, 30, 18, 0.82)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 355, 420, 105);
 
@@ -398,7 +466,7 @@ function createRealProductPhotoTexture(
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 420, 460);
 
-    ctx.strokeStyle = decor.accentColor;
+    ctx.strokeStyle = '#F5D67B';
     ctx.lineWidth = 8;
     ctx.strokeRect(14, 14, 392, 432);
 
@@ -415,7 +483,6 @@ function createRealProductPhotoTexture(
   return tex;
 }
 
-/** Realistic small physical price tag clipped to the front edge of each shelf! */
 function createShelfPriceTagTexture(
   priceText: string,
   title: string,
@@ -426,11 +493,11 @@ function createShelfPriceTagTexture(
   c.height = 104;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = '#FFFDF8';
   ctx.fillRect(0, 0, 320, 104);
   ctx.fillStyle = decor.awningPrimary;
   ctx.fillRect(0, 0, 320, 34);
-  ctx.strokeStyle = decor.accentColor;
+  ctx.strokeStyle = '#E7C067';
   ctx.lineWidth = 5;
   ctx.strokeRect(3, 3, 314, 98);
 
@@ -450,34 +517,31 @@ function createShelfPriceTagTexture(
   return tex;
 }
 
-/** Clean clickable aisle/shelf zone header placard ("اضغط لعرض هذا الرف") */
-function createShelfHeaderSignTexture(
+/** Rounded Dark-Emerald Gold-Trimmed Wall Section Sign (Matches "منتجات طبيعية" & "هدايا وتذكارات" in mockup!) */
+function createRoundedWallPlacardTexture(
   label: string,
   count: number,
   decor: DecorThemeSpec
 ): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 110;
+  c.width = 560;
+  c.height = 128;
   const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 560, 128);
 
+  drawRoundedRectPath(ctx, 8, 8, 544, 112, 32);
   ctx.fillStyle = decor.awningPrimary;
-  drawRoundedRectPath(ctx, 6, 6, 500, 98, 22);
   ctx.fill();
-  ctx.strokeStyle = decor.accentColor;
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#F5D67B';
+  ctx.lineWidth = 7;
   ctx.stroke();
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 30px Tajawal, "Segoe UI", sans-serif';
-  ctx.fillText(`${label} (${count})`, 256, 44);
-
-  ctx.fillStyle = '#FFE066';
-  ctx.font = '700 20px Tajawal, "Segoe UI", sans-serif';
-  ctx.fillText('اضغط هنا للذهاب إلى هذا الرف وتفحص بضائعه', 256, 82);
+  ctx.font = '900 42px Tajawal, "Segoe UI", sans-serif';
+  ctx.fillText(count > 0 ? `${label} (${count})` : label, 280, 66);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -485,28 +549,39 @@ function createShelfHeaderSignTexture(
 }
 
 /**
- * GENUINE REALISTIC 3D STORE SHOWROOM:
- * - Real products stand FLUSH on shelves with depth-stacked twins & physical shelf-edge price tags
- * - Real 3D hanging garments with hooks touching the gold rail + sculpted boutique mannequins
- * - Clicking ANY 3D shelf or zone sign smoothly WALKS the customer straight up to that shelf
- *   and opens the live Shelf Inspector panel showing all items on that exact shelf!
- * - Clicking the 3D shopkeeper avatar opens live real-time In-Store Chat!
+ * SIGNATURE ARCHITECTURAL 3D BOUTIQUE SHOWROOM (Matching User's Luxury Mockup!):
+ * - Clean 2-Row White & Emerald Boutique Header Bar + Category/Shelf Pills + "عودة إلى المتاجر"
+ * - Warm Cream-Gold Marble Floor, Burgundy-Gold Velvet Carpet, 4 Tall Marble Columns with Gold Rings
+ * - Curved Forest-Green Portal with Glowing Gold Cornice + Panoramic Rounded Fascia Signboard
+ * - Cream-White Glowing Back Feature Wall behind Reception Desk + Interactive 3D Shopkeeper Avatar
+ * - Circular Emerald-Marble Center Island with Dual Top & Bottom Glowing Gold LED Halos
+ * - Warm Backlit Light-Oak Multi-Tier Shelves, White Ceramic Potted Plants & Clickable Walk-to-Shelf Inspector
+ * - Floating Right Zoom+/Zoom-/Fullscreen Stack + Bottom-Left "عرض ثلاثي الأبعاد 360°" + Bottom-Right "إضافة إلى السلة"
  */
 export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
   store,
   products,
+  cartCount = 0,
+  onOpenCart,
   onAddToCart,
   onInquireProduct,
   onInspectProduct,
+  onOpenHelp,
+  onBackToStores,
 }) => {
+  const navigate = useNavigate();
   const mountRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+
   const [activePreset, setActivePreset] = useState<CameraPresetId>('walk_in');
   const [focusedShelf, setFocusedShelf] = useState<ShelfSlotType | null>(null);
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(null);
   const [chatOpenInsideShop, setChatOpenInsideShop] = useState(false);
   const [chatContextProduct, setChatContextProduct] = useState<StoreProduct | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [webglError, setWebglError] = useState(false);
 
@@ -523,7 +598,6 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
   const isClothingDecor = decor.id === 'clothing_boutique';
   const isTechDecor = decor.id === 'electronics_tech';
-  const isGroceryDecor = decor.id === 'grocery_market';
   const isOfficeDecor = decor.id === 'real_estate_office';
 
   const displayProducts = useMemo(
@@ -531,11 +605,15 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     [products, totalShelfCapacity, sizeSpec.maxProducts]
   );
 
-  // Keep selectedProduct synced if real-time stock changes while open!
+  // Sync selectedProduct live when real-time stock updates arrive!
   useEffect(() => {
     if (!selectedProduct) return;
     const latest = products.find((p) => p.id === selectedProduct.id);
-    if (latest && (latest.quantity !== selectedProduct.quantity || latest.availability_status !== selectedProduct.availability_status)) {
+    if (
+      latest &&
+      (latest.quantity !== selectedProduct.quantity ||
+        latest.availability_status !== selectedProduct.availability_status)
+    ) {
       setSelectedProduct(latest);
     }
   }, [products, selectedProduct]);
@@ -552,7 +630,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       .slice(0, 6);
   }, [displayProducts, searchQuery]);
 
-  // Deterministic slot assignment shared between 3D engine & Shelf Inspector UI!
+  // Deterministic slot assignment shared between 3D engine & Shelf Inspector UI
   const { slotAssignments, productsByShelf } = useMemo(() => {
     const bays = config.shelves_per_wall;
     const upperTierCount = Math.max(1, config.shelf_tiers - 1);
@@ -573,12 +651,12 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       left_upper: 0,
     };
     const slotOrder: ShelfSlotType[] = [
-      'right_lower',
       'left_lower',
+      'right_lower',
       'center_island',
-      'window_display',
-      'right_upper',
       'left_upper',
+      'right_upper',
+      'window_display',
     ];
     const byShelf: Record<ShelfSlotType, StoreProduct[]> = {
       window_display: [],
@@ -626,40 +704,40 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     const hw = sizeSpec.halfW;
     const dh = sizeSpec.depthHalf;
     return {
+      // Exact iconic centered boutique entrance hero shot matching the mockup!
       walk_in: {
-        label: 'دخول المحل',
-        pos: [0, 1.76, dh + 1.5],
-        target: [0, 1.55, -dh * 0.6],
+        label: 'الواجهة الرئيسية',
+        pos: [0, 1.92, dh + 3.25],
+        target: [0, 1.85, -dh * 0.55],
       },
       overview: {
-        label: 'جولة 3D شاملة',
-        pos: [hw * 0.5, sizeSpec.ceilingH * 0.72, dh + 2.0],
-        target: [0, 1.5, -0.5],
+        label: 'جولة 360°',
+        pos: [hw * 0.48, sizeSpec.ceilingH * 0.68, dh + 2.5],
+        target: [0, 1.55, -0.5],
       },
       window: {
-        label: 'فاترينة الواجهة',
-        pos: [0, 2.05, dh + 3.8],
-        target: [0, 1.45, dh - 0.7],
+        label: 'الواجهة',
+        pos: [0, 2.0, dh + 4.3],
+        target: [0, 1.7, dh - 0.5],
       },
       right_shelf: {
-        label: 'الأرفف اليمنى',
-        pos: [hw - 3.6, 1.85, -0.2],
+        label: 'القسم الأيمن',
+        pos: [hw - 3.6, 1.82, -0.2],
         target: [hw - 0.45, 1.65, -0.35],
       },
       left_shelf: {
-        label: 'الأرفف اليسرى',
-        pos: [-hw + 3.6, 1.85, -0.2],
+        label: 'القسم الأيسر',
+        pos: [-hw + 3.6, 1.82, -0.2],
         target: [-hw + 0.45, 1.65, -0.35],
       },
       owner_chat: {
         label: 'البائع والكاشير',
-        pos: [0.35, 1.86, -dh + 3.9],
-        target: [-0.25, 1.68, -dh + 1.0],
+        pos: [0.35, 1.84, -dh + 3.9],
+        target: [-0.2, 1.68, -dh + 1.0],
       },
     };
   }, [sizeSpec]);
 
-  // Exact close-up first-person walk-to-shelf camera coordinates!
   const shelfFocusCameras = useMemo<
     Record<
       ShelfSlotType,
@@ -671,24 +749,24 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     const ch = sizeSpec.ceilingH;
     return {
       window_display: {
-        pos: [0, 1.72, dh + 2.95],
-        target: [0, 1.15, dh - 0.75],
+        pos: [0, 1.75, dh + 3.1],
+        target: [0, 1.25, dh - 0.7],
       },
       center_island: {
-        pos: [0, 2.05, dh * 0.16 + 2.95],
-        target: [0, 1.28, dh * 0.16],
+        pos: [0, 2.02, dh * 0.14 + 2.85],
+        target: [0, 1.25, dh * 0.14],
       },
       right_lower: {
-        pos: [hw - 3.1, 1.52, -0.35],
-        target: [hw - 0.45, 1.38, -0.35],
+        pos: [hw - 3.15, 1.55, -0.35],
+        target: [hw - 0.45, 1.42, -0.35],
       },
       right_upper: {
         pos: [hw - 3.35, Math.min(ch - 1.0, 2.75), -0.35],
         target: [hw - 0.45, Math.min(ch - 1.1, 2.65), -0.35],
       },
       left_lower: {
-        pos: [-hw + 3.1, 1.52, -0.35],
-        target: [-hw + 0.45, 1.38, -0.35],
+        pos: [-hw + 3.15, 1.55, -0.35],
+        target: [-hw + 0.45, 1.42, -0.35],
       },
       left_upper: {
         pos: [-hw + 3.35, Math.min(ch - 1.0, 2.75), -0.35],
@@ -709,9 +787,9 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
 
-  const productWorldPosRef = useRef<Map<string, { pos: THREE.Vector3; normal: THREE.Vector3 }>>(
-    new Map()
-  );
+  const productWorldPosRef = useRef<
+    Map<string, { pos: THREE.Vector3; normal: THREE.Vector3 }>
+  >(new Map());
 
   const applyCameraPreset = (presetId: CameraPresetId) => {
     setActivePreset(presetId);
@@ -722,7 +800,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       target: new THREE.Vector3(...p.target),
       lerping: true,
     };
-    if (presetId !== 'overview' && presetId !== 'walk_in') {
+    if (presetId !== 'overview') {
       setAutoRotate(false);
     }
   };
@@ -758,6 +836,21 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     }
   };
 
+  const handleZoom = (factor: number) => {
+    const cam = cameraRef.current;
+    const ctrl = controlsRef.current;
+    if (!cam || !ctrl) return;
+    const offset = cam.position.clone().sub(ctrl.target);
+    const dist = offset.length();
+    const nextDist = THREE.MathUtils.clamp(dist * factor, 1.5, sizeSpec.depthHalf * 3.1);
+    offset.setLength(nextDist);
+    targetPresetRef.current = {
+      pos: ctrl.target.clone().add(offset),
+      target: ctrl.target.clone(),
+      lerping: true,
+    };
+  };
+
   const openShopkeeperChat = (prod?: StoreProduct | null) => {
     setSelectedProduct(null);
     setFocusedShelf(null);
@@ -791,14 +884,14 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         powerPreference: 'high-performance',
       });
 
-      const width = container.clientWidth || 640;
-      const height = container.clientHeight || 440;
+      const width = container.clientWidth || 960;
+      const height = container.clientHeight || 540;
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.18;
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
 
@@ -808,94 +901,92 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       const roomW = hw * 2;
       const roomD = dh * 2;
 
+      // 1. Warm Luxury Gallery Atmosphere (No cold blue void — warm sunlit architectural hall!)
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(decor.skyColor);
-      scene.fog = new THREE.Fog(decor.skyColor, roomD * 1.9, roomD * 4.2);
+      scene.background = new THREE.Color('#EAE4D8');
+      scene.fog = new THREE.Fog('#EFEAE0', roomD * 2.2, roomD * 4.8);
 
-      const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 95);
+      const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 100);
       camera.position.set(...cameraPresets.walk_in.pos);
+      cameraRef.current = camera;
 
       controls = new OrbitControls(camera, renderer.domElement);
       controls.target.set(...cameraPresets.walk_in.target);
       controls.enableDamping = true;
       controls.dampingFactor = 0.065;
-      controls.maxPolarAngle = Math.PI / 2 - 0.03;
-      controls.minPolarAngle = 0.2;
-      controls.minDistance = 1.3;
-      controls.maxDistance = Math.max(13, roomD * 1.6);
-      controls.autoRotate = true;
-      controls.autoRotateSpeed = 0.34;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+      controls.minPolarAngle = 0.22;
+      controls.minDistance = 1.4;
+      controls.maxDistance = Math.max(14, roomD * 1.75);
+      controls.autoRotate = autoRotateRef.current;
+      controls.autoRotateSpeed = 0.45;
+      controlsRef.current = controls;
 
       const stopLerp = () => {
         targetPresetRef.current.lerping = false;
       };
       controls.addEventListener('start', stopLerp);
 
-      // 1. Lighting
-      scene.add(
-        new THREE.HemisphereLight(0xffffff, 0xcbe3d2, isTechDecor ? 0.98 : 1.18)
-      );
-      const sunLight = new THREE.DirectionalLight(0xfff8e8, 1.05);
-      sunLight.position.set(hw * 0.8, ch * 2.2, dh * 1.6);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.set(1024, 1024);
-      scene.add(sunLight);
+      // 2. Warm Boutique Gallery Lighting (Warm ivory ambient + golden cove glow!)
+      scene.add(new THREE.HemisphereLight(0xfffbf2, 0xd9cbb2, 1.25));
+      const keyLight = new THREE.DirectionalLight(0xfff6e5, 1.05);
+      keyLight.position.set(3.5, ch * 2.1, dh * 2.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      scene.add(keyLight);
 
-      const pointColor = isTechDecor ? 0xd8f3ff : 0xffefc6;
+      const warmLightColor = isTechDecor ? 0xd8f3ff : 0xffe8b5;
       const lightZPositions =
         config.shop_size === 'mega'
-          ? [-dh * 0.6, 0, dh * 0.55]
-          : [-dh * 0.45, dh * 0.35];
+          ? [-dh * 0.58, 0, dh * 0.52]
+          : [-dh * 0.42, dh * 0.32];
       lightZPositions.forEach((lz) => {
-        [-hw * 0.55, hw * 0.55].forEach((lx) => {
-          const pt = new THREE.PointLight(pointColor, 11.5, roomW * 1.35);
-          pt.position.set(lx, ch - 0.55, lz);
+        [-hw * 0.52, 0, hw * 0.52].forEach((lx) => {
+          const pt = new THREE.PointLight(warmLightColor, 10.5, roomW * 1.4);
+          pt.position.set(lx, ch - 0.48, lz);
           scene.add(pt);
         });
       });
 
-      // 2. Materials
+      // 3. Signature Luxury Materials matching Mockup
       const floorMat = new THREE.MeshStandardMaterial({
-        map: createFloorTexture(decor, config.shop_size === 'mega' ? 6 : 4),
-        roughness: decor.floorStyle === 'parquet' ? 0.42 : 0.2,
-        metalness: decor.floorStyle === 'tech_tile' ? 0.16 : 0.06,
-      });
-      const wallMat = new THREE.MeshStandardMaterial({
-        color: decor.wallColor,
-        roughness: 0.84,
-      });
-      const backWallMat = new THREE.MeshStandardMaterial({
-        color: decor.backWallColor,
-        roughness: 0.45,
-        metalness: isTechDecor ? 0.25 : 0.1,
-      });
-      const wainscotMat = new THREE.MeshStandardMaterial({
-        color: decor.wainscotColor,
-        roughness: 0.46,
-        metalness: 0.12,
-      });
-      const shelfMat = new THREE.MeshStandardMaterial({
-        color: decor.shelfColor,
-        roughness: isTechDecor ? 0.22 : 0.46,
-        metalness: isTechDecor ? 0.2 : 0.06,
-      });
-      const accentMat = new THREE.MeshStandardMaterial({
-        color: decor.accentColor,
-        roughness: 0.24,
-        metalness: 0.78,
-      });
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: isTechDecor ? '#BAE6FD' : '#E0F7FA',
-        transparent: true,
-        opacity: 0.22,
-        roughness: 0.08,
+        map: createLuxuryFloorTexture(decor, config.shop_size === 'mega' ? 6 : 4),
+        roughness: 0.14,
         metalness: 0.1,
       });
-      const ledStripMat = new THREE.MeshBasicMaterial({ color: decor.ledColor });
+      const creamWallMat = new THREE.MeshStandardMaterial({
+        color: '#FAF6EE',
+        roughness: 0.78,
+      });
+      const emeraldMat = new THREE.MeshStandardMaterial({
+        color: decor.backWallColor,
+        roughness: 0.36,
+        metalness: 0.12,
+      });
+      const oakShelfMat = new THREE.MeshStandardMaterial({
+        color: '#D8B17D',
+        roughness: 0.42,
+        metalness: 0.05,
+      });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: '#E5BD59',
+        roughness: 0.22,
+        metalness: 0.82,
+      });
       const whiteMarbleMat = new THREE.MeshStandardMaterial({
-        color: '#FFFFFF',
+        color: '#FDFBF7',
         roughness: 0.16,
         metalness: 0.08,
+      });
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: '#E0F7FA',
+        transparent: true,
+        opacity: 0.2,
+        roughness: 0.06,
+        metalness: 0.1,
+      });
+      const warmLedMat = new THREE.MeshBasicMaterial({
+        color: isTechDecor ? '#7DD3FC' : '#FFF1C2',
       });
 
       // Clickable registries
@@ -910,37 +1001,43 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         meshToShelf.set(mesh, slot);
       };
 
-      // 3. Floor & Entrance Carpet
+      // 4. Veined Cream Marble Floor & Velvet Crimson-Gold Entrance Carpet (Matches Mockup!)
       const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(roomW + 6, roomD + 10),
+        new THREE.PlaneGeometry(roomW + 10, roomD + 14),
         floorMat
       );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const carpetLen = roomD * 0.82;
+      const carpetColor =
+        decor.id === 'electronics_tech'
+          ? '#0E4C75'
+          : decor.id === 'real_estate_office'
+          ? '#163854'
+          : '#8B1E2E'; // Rich Royal Velvet Crimson Carpet matching the user's mockup!
+      const carpetLen = roomD * 0.72;
       const carpet = new THREE.Mesh(
-        new THREE.BoxGeometry(2.2, 0.02, carpetLen),
-        new THREE.MeshStandardMaterial({ color: decor.carpetColor, roughness: 0.9 })
+        new THREE.BoxGeometry(2.35, 0.018, carpetLen),
+        new THREE.MeshStandardMaterial({ color: carpetColor, roughness: 0.92 })
       );
-      carpet.position.set(0, 0.012, dh * 0.35);
+      carpet.position.set(0, 0.01, dh * 0.45);
       carpet.receiveShadow = true;
       scene.add(carpet);
 
-      [-1.12, 1.12].forEach((cx) => {
+      [-1.18, 1.18].forEach((cx) => {
         const border = new THREE.Mesh(
-          new THREE.BoxGeometry(0.07, 0.024, carpetLen),
-          accentMat
+          new THREE.BoxGeometry(0.065, 0.022, carpetLen),
+          goldMat
         );
-        border.position.set(cx, 0.014, dh * 0.35);
+        border.position.set(cx, 0.012, dh * 0.45);
         scene.add(border);
       });
 
-      // 4. Walls, Ceiling & Lighting
+      // 5. Back Emerald Wall, Warm Backlit Side Walls, Sculpted Cove Ceiling & Gold Downlights
       const backWall = new THREE.Mesh(
-        new THREE.BoxGeometry(roomW + 0.3, ch, 0.26),
-        backWallMat
+        new THREE.BoxGeometry(roomW + 0.4, ch, 0.28),
+        emeraldMat
       );
       backWall.position.set(0, ch / 2, -dh);
       backWall.receiveShadow = true;
@@ -948,214 +1045,236 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
       [-hw, hw].forEach((xPos) => {
         const sideWall = new THREE.Mesh(
-          new THREE.BoxGeometry(0.25, ch, roomD + 0.3),
-          wallMat
+          new THREE.BoxGeometry(0.24, ch, roomD + 0.3),
+          creamWallMat
         );
         sideWall.position.set(xPos, ch / 2, 0);
         sideWall.receiveShadow = true;
         scene.add(sideWall);
 
-        const wainscot = new THREE.Mesh(
-          new THREE.BoxGeometry(0.32, 0.88, roomD + 0.15),
-          wainscotMat
+        // Warm backlit vertical cove glow strip along side wall top
+        const coveGlow = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.06, roomD - 0.6),
+          warmLedMat
         );
-        wainscot.position.set(xPos, 0.44, 0);
-        scene.add(wainscot);
-
-        const trimLine = new THREE.Mesh(
-          new THREE.BoxGeometry(0.35, 0.06, roomD + 0.15),
-          accentMat
-        );
-        trimLine.position.set(xPos, 0.9, 0);
-        scene.add(trimLine);
+        coveGlow.position.set(xPos + (xPos > 0 ? -0.18 : 0.18), ch - 0.16, 0);
+        scene.add(coveGlow);
       });
 
+      // Recessed Cream Ceiling with Glowing Golden Cove Trim
       const ceiling = new THREE.Mesh(
-        new THREE.BoxGeometry(roomW + 0.5, 0.26, roomD + 0.6),
-        new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 })
+        new THREE.BoxGeometry(roomW + 1.2, 0.24, roomD + 1.4),
+        new THREE.MeshStandardMaterial({ color: '#F9F6F0', roughness: 0.88 })
       );
-      ceiling.position.set(0, ch, 0);
+      ceiling.position.set(0, ch, 0.2);
       scene.add(ceiling);
 
-      [-hw * 0.56, 0, hw * 0.56].forEach((lx) => {
+      [-hw * 0.52, 0, hw * 0.52].forEach((lx) => {
         lightZPositions.forEach((lz) => {
-          const fixture = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.2, 0.26, 0.14, 16),
-            accentMat
+          const rim = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.21, 0.24, 0.09, 18),
+            goldMat
           );
-          fixture.position.set(lx, ch - 0.18, lz);
-          scene.add(fixture);
-          const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), ledStripMat);
+          rim.position.set(lx, ch - 0.13, lz);
+          scene.add(rim);
+          const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.16, 18), warmLedMat);
           bulb.rotation.x = Math.PI / 2;
-          bulb.position.set(lx, ch - 0.26, lz);
+          bulb.position.set(lx, ch - 0.18, lz);
           scene.add(bulb);
         });
       });
 
-      if (config.shop_size === 'mega') {
-        [-hw * 0.45, hw * 0.45].forEach((px) => {
-          [-dh * 0.3, dh * 0.3].forEach((pz) => {
-            const col = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.24, 0.28, ch, 18),
-              whiteMarbleMat
-            );
-            col.position.set(px, ch / 2, pz);
-            col.castShadow = true;
-            scene.add(col);
-            const ring = new THREE.Mesh(
-              new THREE.TorusGeometry(0.28, 0.04, 10, 24),
-              accentMat
-            );
-            ring.rotation.x = Math.PI / 2;
-            ring.position.set(px, 0.9, pz);
-            scene.add(ring);
-          });
-        });
-      }
-
-      // 5. Glass Shopfront Entrance & Clickable Window Display Pedestals
-      const winWidth = Math.max(3.1, hw - 1.9);
-      const winCenterX = 1.65 + winWidth / 2;
-      [-winCenterX, winCenterX].forEach((wx) => {
-        const pane = new THREE.Mesh(
-          new THREE.BoxGeometry(winWidth, ch - 0.95, 0.08),
-          glassMat
-        );
-        pane.position.set(wx, (ch - 0.45) / 2, dh + 0.08);
-        scene.add(pane);
-
-        const sill = new THREE.Mesh(
-          new THREE.BoxGeometry(winWidth + 0.1, 0.46, 1.45),
-          wainscotMat
-        );
-        sill.position.set(wx, 0.23, dh - 0.6);
-        sill.receiveShadow = true;
-        scene.add(sill);
-        registerShelfClickable(sill, 'window_display');
-
-        const sillTop = new THREE.Mesh(
-          new THREE.BoxGeometry(winWidth + 0.16, 0.08, 1.5),
+      // 6. SIGNATURE 4 TALL WHITE MARBLE INTERIOR COLUMNS WITH GOLD RINGS (Exactly Like Mockup!)
+      const colXs = [-hw * 0.56, -hw * 0.34, hw * 0.34, hw * 0.56];
+      colXs.forEach((cx, idx) => {
+        const cz = idx === 1 || idx === 2 ? -dh + 1.15 : -dh + 2.35;
+        const col = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.21, 0.23, ch, 24),
           whiteMarbleMat
         );
-        sillTop.position.set(wx, 0.49, dh - 0.6);
-        scene.add(sillTop);
-        registerShelfClickable(sillTop, 'window_display');
-      });
+        col.position.set(cx, ch / 2, cz);
+        col.castShadow = true;
+        scene.add(col);
 
-      [-1.35, 1.35].forEach((dx) => {
-        const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.1, 0.06), glassMat);
-        door.position.set(dx, 1.55, dh - 0.22);
-        door.rotation.y = dx < 0 ? 0.55 : -0.55;
-        scene.add(door);
-
-        const handle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.03, 0.75, 10),
-          accentMat
-        );
-        handle.position.set(dx + (dx < 0 ? 0.3 : -0.3), 1.45, dh - 0.42);
-        scene.add(handle);
-      });
-
-      const awning = new THREE.Mesh(
-        new THREE.BoxGeometry(roomW + 0.5, 0.16, 1.5),
-        new THREE.MeshStandardMaterial({
-          map: createAwningTexture(decor),
-          roughness: 0.55,
-        })
-      );
-      awning.position.set(0, ch - 0.55, dh + 0.68);
-      awning.rotation.x = 0.26;
-      awning.castShadow = true;
-      scene.add(awning);
-
-      [-hw + 0.12, hw - 0.12].forEach((px) => {
-        const pillar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.46, ch + 0.08, 0.48),
-          wainscotMat
-        );
-        pillar.position.set(px, ch / 2, dh + 0.12);
-        pillar.castShadow = true;
-        scene.add(pillar);
-      });
-
-      // 6. Dual Illuminated Signboards with Real Store Logo
-      const signSubtitle = `${store.region?.name_ar ?? 'جزيرة سقطرى'} • ${decor.labelAr}`;
-      const initialSignTex = createSignboardTexture(store.name, signSubtitle, decor);
-      const signFaceMat = new THREE.MeshBasicMaterial({ map: initialSignTex });
-
-      const signWidth = Math.min(7.8, roomW * 0.54);
-      const interiorSign = new THREE.Mesh(new THREE.BoxGeometry(signWidth, 1.55, 0.14), [
-        accentMat,
-        accentMat,
-        accentMat,
-        accentMat,
-        signFaceMat,
-        backWallMat,
-      ]);
-      interiorSign.position.set(0, ch - 1.18, -dh + 0.2);
-      scene.add(interiorSign);
-
-      const exteriorSign = new THREE.Mesh(
-        new THREE.BoxGeometry(signWidth + 1.0, 1.35, 0.22),
-        [accentMat, accentMat, accentMat, accentMat, signFaceMat, backWallMat]
-      );
-      exteriorSign.position.set(0, ch + 0.45, dh + 0.2);
-      scene.add(exteriorSign);
-
-      if (store.logo_url) {
-        const logoImg = new Image();
-        logoImg.crossOrigin = 'anonymous';
-        logoImg.onload = () => {
-          const logoSignTex = createSignboardTexture(
-            store.name,
-            signSubtitle,
-            decor,
-            logoImg
+        // Lower & Upper Gold Rings
+        [0.42, ch - 0.26].forEach((ry) => {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.235, 0.032, 10, 26),
+            goldMat
           );
-          signFaceMat.map = logoSignTex;
-          signFaceMat.needsUpdate = true;
-        };
-        logoImg.src = store.logo_url;
-      }
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(cx, ry, cz);
+          scene.add(ring);
+        });
+      });
 
-      // 7. Cashier Counter Desk + Interactive 3D Shopkeeper Avatar
-      const counterZ = -dh + 1.55;
-      const counterBase = new THREE.Mesh(
-        new THREE.BoxGeometry(3.8, 1.06, 0.96),
-        wainscotMat
+      // 7. SIGNATURE FOREST-GREEN ARCHITECTURAL ENTRANCE PORTAL & GLOWING GOLDEN CORNICE (Matches Mockup!)
+      [-hw - 0.1, hw + 0.1].forEach((px) => {
+        const frontPillar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, ch + 0.4, 0.56),
+          emeraldMat
+        );
+        frontPillar.position.set(px, (ch + 0.4) / 2, dh + 0.18);
+        frontPillar.castShadow = true;
+        scene.add(frontPillar);
+
+        // Cream inner trim along entrance frame
+        const creamTrim = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, ch, 0.62),
+          whiteMarbleMat
+        );
+        creamTrim.position.set(px + (px > 0 ? -0.34 : 0.34), ch / 2, dh + 0.18);
+        scene.add(creamTrim);
+      });
+
+      // Continuous Deep Emerald Canopy Beam + Warm Golden LED Under-Glow Tube across the entire front!
+      const canopyBeam = new THREE.Mesh(
+        new THREE.BoxGeometry(roomW + 1.2, 0.34, 0.85),
+        emeraldMat
       );
-      counterBase.position.set(0, 0.53, counterZ);
+      canopyBeam.position.set(0, ch - 0.12, dh + 0.32);
+      canopyBeam.castShadow = true;
+      scene.add(canopyBeam);
+
+      const canopyGlowTube = new THREE.Mesh(
+        new THREE.BoxGeometry(roomW + 1.15, 0.08, 0.88),
+        warmLedMat
+      );
+      canopyGlowTube.position.set(0, ch - 0.32, dh + 0.32);
+      scene.add(canopyGlowTube);
+
+      // Low sleek marble-topped front showcase curbs flanking the velvet carpet (matches mockup!)
+      const curbWidth = Math.max(2.6, hw - 1.65);
+      const curbCenterX = 1.45 + curbWidth / 2;
+      [-curbCenterX, curbCenterX].forEach((cx) => {
+        const curbBase = new THREE.Mesh(
+          new THREE.BoxGeometry(curbWidth, 0.24, 0.92),
+          emeraldMat
+        );
+        curbBase.position.set(cx, 0.12, dh - 0.18);
+        scene.add(curbBase);
+        registerShelfClickable(curbBase, 'window_display');
+
+        const curbTop = new THREE.Mesh(
+          new THREE.BoxGeometry(curbWidth + 0.08, 0.07, 0.98),
+          whiteMarbleMat
+        );
+        curbTop.position.set(cx, 0.275, dh - 0.18);
+        scene.add(curbTop);
+        registerShelfClickable(curbTop, 'window_display');
+      });
+
+      // 8. PANORAMIC ROUNDED ILLUMINATED FASCIA SIGNBOARD + CREAM-WHITE BACK FEATURE WALL!
+      const signSubtitle =
+        store.description?.slice(0, 42) ||
+        `${BUSINESS_TYPE_LABELS[store.business_type]} • ${store.region?.name_ar ?? 'جزيرة سقطرى'}`;
+
+      const fasciaMat = new THREE.MeshBasicMaterial({
+        map: createPanoramicFasciaTexture(store.name, signSubtitle, decor),
+        transparent: true,
+      });
+      const fasciaW = Math.min(8.6, roomW * 0.74);
+      const fasciaBoard = new THREE.Mesh(
+        new THREE.PlaneGeometry(fasciaW, fasciaW * 0.22),
+        fasciaMat
+      );
+      fasciaBoard.position.set(0, ch + 0.26, dh + 0.8);
+      scene.add(fasciaBoard);
+
+      // Backing dark emerald frame behind panoramic fascia
+      const fasciaBacking = new THREE.Mesh(
+        new THREE.BoxGeometry(fasciaW + 0.12, fasciaW * 0.22 + 0.1, 0.18),
+        emeraldMat
+      );
+      fasciaBacking.position.set(0, ch + 0.26, dh + 0.68);
+      scene.add(fasciaBacking);
+
+      // Cream-White Back Feature Wall Panel with Golden Halo (EXACTLY like mockup!)
+      const backFeatureMat = new THREE.MeshBasicMaterial({
+        map: createBackFeatureWallTexture(store.name, signSubtitle, decor),
+        transparent: true,
+      });
+      const backPanelW = Math.min(5.2, roomW * 0.44);
+      const backFeaturePanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(backPanelW, backPanelW * 0.62),
+        backFeatureMat
+      );
+      backFeaturePanel.position.set(0, ch * 0.56, -dh + 0.2);
+      scene.add(backFeaturePanel);
+
+      // Dynamically load BOTH real Store Logo AND Scenic Socotra Dragon's Blood Tree into Signboards!
+      let loadedLogoImg: HTMLImageElement | undefined;
+      let loadedScenicImg: HTMLImageElement | undefined;
+      const refreshSignboards = () => {
+        fasciaMat.map = createPanoramicFasciaTexture(
+          store.name,
+          signSubtitle,
+          decor,
+          loadedLogoImg,
+          loadedScenicImg
+        );
+        fasciaMat.needsUpdate = true;
+
+        backFeatureMat.map = createBackFeatureWallTexture(
+          store.name,
+          signSubtitle,
+          decor,
+          loadedLogoImg
+        );
+        backFeatureMat.needsUpdate = true;
+      };
+
+      const scenicLoader = new Image();
+      scenicLoader.crossOrigin = 'anonymous';
+      scenicLoader.onload = () => {
+        loadedScenicImg = scenicLoader;
+        refreshSignboards();
+      };
+      scenicLoader.src = '/sections/socotra-banner.jpg';
+
+      const logoSource = store.logo_url || '/socotra-logo.jpg';
+      const logoLoader = new Image();
+      logoLoader.crossOrigin = 'anonymous';
+      logoLoader.onload = () => {
+        loadedLogoImg = logoLoader;
+        refreshSignboards();
+      };
+      logoLoader.src = logoSource;
+
+      // 9. Luxury Reception / Cashier Desk + Interactive 3D Shopkeeper Avatar
+      const counterZ = -dh + 1.5;
+      const counterBase = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 1.02, 0.88),
+        emeraldMat
+      );
+      counterBase.position.set(0, 0.51, counterZ);
       counterBase.castShadow = true;
-      counterBase.receiveShadow = true;
       scene.add(counterBase);
 
       const counterTop = new THREE.Mesh(
-        new THREE.BoxGeometry(3.96, 0.1, 1.12),
+        new THREE.BoxGeometry(3.54, 0.08, 1.0),
         whiteMarbleMat
       );
-      counterTop.position.set(0, 1.09, counterZ);
+      counterTop.position.set(0, 1.05, counterZ);
       scene.add(counterTop);
 
-      const counterTrim = new THREE.Mesh(
-        new THREE.BoxGeometry(3.86, 0.07, 1.02),
-        accentMat
+      const counterLed = new THREE.Mesh(
+        new THREE.BoxGeometry(3.44, 0.05, 0.92),
+        warmLedMat
       );
-      counterTrim.position.set(0, 0.97, counterZ);
-      scene.add(counterTrim);
+      counterLed.position.set(0, 0.96, counterZ);
+      scene.add(counterLed);
 
-      const posStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.14), accentMat);
-      posStand.position.set(1.05, 1.25, counterZ);
+      // POS Monitor on Reception Desk
+      const posStand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), goldMat);
+      posStand.position.set(0.95, 1.2, counterZ);
       scene.add(posStand);
       const posScreen = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 0.38, 0.05),
-        new THREE.MeshStandardMaterial({
-          color: '#111827',
-          emissive: decor.accentColor,
-          emissiveIntensity: 0.55,
-        })
+        new THREE.BoxGeometry(0.56, 0.36, 0.05),
+        new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.3 })
       );
-      posScreen.position.set(1.05, 1.5, counterZ);
-      posScreen.rotation.y = -0.25;
+      posScreen.position.set(0.95, 1.44, counterZ);
+      posScreen.rotation.y = -0.22;
       scene.add(posScreen);
 
       let ownerAvatarGroup: THREE.Group | null = null;
@@ -1163,82 +1282,61 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
       if (config.show_owner_avatar) {
         ownerAvatarGroup = new THREE.Group();
-        ownerAvatarGroup.position.set(-0.28, 0, counterZ - 0.72);
+        ownerAvatarGroup.position.set(-0.35, 0, counterZ - 0.65);
 
-        const suitMat = new THREE.MeshStandardMaterial({
-          color: decor.backWallColor,
-          roughness: 0.42,
-          metalness: 0.12,
-        });
         const torso = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.32, 0.42, 1.12, 20),
-          suitMat
+          new THREE.CylinderGeometry(0.29, 0.39, 1.08, 20),
+          emeraldMat
         );
-        torso.position.set(0, 0.96, 0);
+        torso.position.set(0, 0.94, 0);
         torso.castShadow = true;
         ownerAvatarGroup.add(torso);
 
         const collar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.15, 0.2, 0.24, 16),
-          new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.4 })
+          new THREE.CylinderGeometry(0.14, 0.19, 0.22, 16),
+          whiteMarbleMat
         );
-        collar.position.set(0, 1.46, 0.16);
+        collar.position.set(0, 1.42, 0.14);
         ownerAvatarGroup.add(collar);
 
-        [-0.38, 0.38].forEach((ax) => {
-          const arm = new THREE.Mesh(
-            new THREE.CapsuleGeometry(0.09, 0.42, 6, 12),
-            suitMat
-          );
-          arm.position.set(ax, 1.18, 0.12);
-          arm.rotation.z = ax < 0 ? 0.24 : -0.24;
-          arm.rotation.x = -0.35;
-          ownerAvatarGroup?.add(arm);
-        });
-
-        const initialPortraitTex = createOwnerPortraitTexture(
-          ownerDisplayName,
-          decor.accentColor
-        );
         const portraitMat = new THREE.MeshBasicMaterial({
-          map: initialPortraitTex,
+          map: createOwnerPortraitTexture(ownerDisplayName, '#E5BD59'),
           transparent: true,
         });
-
         const portraitBacking = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.42, 0.42, 0.08, 32),
-          accentMat
+          new THREE.CylinderGeometry(0.38, 0.38, 0.07, 32),
+          goldMat
         );
         portraitBacking.rotation.x = Math.PI / 2;
-        portraitBacking.position.set(0, 1.92, 0.02);
+        portraitBacking.position.set(0, 1.86, 0.02);
         ownerAvatarGroup.add(portraitBacking);
 
         const portraitFace = new THREE.Mesh(
-          new THREE.CircleGeometry(0.4, 32),
+          new THREE.CircleGeometry(0.36, 32),
           portraitMat
         );
-        portraitFace.position.set(0, 1.92, 0.07);
+        portraitFace.position.set(0, 1.86, 0.065);
         ownerAvatarGroup.add(portraitFace);
 
-        const bubbleTex = createSpeechBubbleTexture(ownerDisplayName, decor.accentColor);
-        const bubbleMat = new THREE.MeshBasicMaterial({
-          map: bubbleTex,
-          transparent: true,
-        });
-        speechBubbleMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.58), bubbleMat);
-        speechBubbleMesh.position.set(0, 2.66, 0.12);
+        speechBubbleMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.78, 0.52),
+          new THREE.MeshBasicMaterial({
+            map: createSpeechBubbleTexture(ownerDisplayName, '#E5BD59'),
+            transparent: true,
+          })
+        );
+        speechBubbleMesh.position.set(0, 2.52, 0.1);
         ownerAvatarGroup.add(speechBubbleMesh);
 
         if (ownerAvatarUrl) {
           const avImg = new Image();
           avImg.crossOrigin = 'anonymous';
           avImg.onload = () => {
-            const loadedPortrait = createOwnerPortraitTexture(
+            portraitMat.map = createOwnerPortraitTexture(
               ownerDisplayName,
-              decor.accentColor,
+              '#E5BD59',
               avImg
             );
-            portraitMat.map = loadedPortrait;
             portraitMat.needsUpdate = true;
           };
           avImg.src = ownerAvatarUrl;
@@ -1248,48 +1346,51 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         clickableOwnerMeshes.push(torso, portraitBacking, portraitFace, speechBubbleMesh);
       }
 
-      // 8. Clickable Center Island Showcase Pedestal
-      const islandRadius = config.shop_size === 'mega' ? 1.65 : 1.25;
-      const islandZ = dh * 0.16;
+      // 10. CIRCULAR EMERALD-MARBLE CENTER ISLAND WITH DUAL GLOWING GOLD LED HALO RINGS (Matches Mockup!)
+      const islandRadius = config.shop_size === 'mega' ? 1.65 : 1.32;
+      const islandZ = dh * 0.14;
       const islandBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(islandRadius, islandRadius + 0.1, 0.82, 28),
-        wainscotMat
+        new THREE.CylinderGeometry(islandRadius, islandRadius + 0.06, 0.78, 36),
+        emeraldMat
       );
-      islandBase.position.set(0, 0.41, islandZ);
+      islandBase.position.set(0, 0.42, islandZ);
       islandBase.castShadow = true;
       islandBase.receiveShadow = true;
       scene.add(islandBase);
       registerShelfClickable(islandBase, 'center_island');
 
       const islandTop = new THREE.Mesh(
-        new THREE.CylinderGeometry(islandRadius + 0.14, islandRadius + 0.11, 0.1, 28),
+        new THREE.CylinderGeometry(islandRadius + 0.12, islandRadius + 0.1, 0.1, 36),
         whiteMarbleMat
       );
-      islandTop.position.set(0, 0.87, islandZ);
+      islandTop.position.set(0, 0.86, islandZ);
       scene.add(islandTop);
       registerShelfClickable(islandTop, 'center_island');
 
-      const islandRing = new THREE.Mesh(
-        new THREE.TorusGeometry(islandRadius + 0.1, 0.038, 12, 40),
-        accentMat
-      );
-      islandRing.rotation.x = Math.PI / 2;
-      islandRing.position.set(0, 0.83, islandZ);
-      scene.add(islandRing);
+      // Bottom & Top Glowing Warm-Gold LED Rings on the Circular Island (Signature Mockup Touch!)
+      [0.05, 0.81].forEach((ry) => {
+        const haloRing = new THREE.Mesh(
+          new THREE.TorusGeometry(islandRadius + 0.08, 0.036, 12, 48),
+          warmLedMat
+        );
+        haloRing.rotation.x = Math.PI / 2;
+        haloRing.position.set(0, ry, islandZ);
+        scene.add(haloRing);
+      });
 
-      // 9. CLICKABLE MULTI-TIER WALL SHELVES + ZONE PLACARD SIGNS!
-      const wallShelfLength = roomD - 2.9;
-      const shelfCenterZ = -0.35;
+      // 11. WARM BACKLIT LIGHT-OAK MULTI-TIER WALL SHELVES + EMERALD BASE PLINTHS + ROUNDED SECTION SIGNS!
+      const wallShelfLength = roomD - 2.6;
+      const shelfCenterZ = -0.25;
       const tierCount = config.shelf_tiers;
-      const minTierY = isClothingDecor ? 1.98 : 0.96;
-      const maxTierY = Math.min(ch - 1.18, isClothingDecor ? ch - 1.15 : ch - 1.1);
+      const minTierY = isClothingDecor ? 2.15 : 1.02;
+      const maxTierY = Math.min(ch - 1.15, 3.25);
       const tierHeights: number[] = [];
 
       if (isClothingDecor) {
-        tierHeights.push(2.08);
+        tierHeights.push(2.15);
         for (let t = 1; t < tierCount; t++) {
           const frac = t / Math.max(1, tierCount - 1);
-          tierHeights.push(2.46 + frac * Math.max(0.75, maxTierY - 2.46));
+          tierHeights.push(2.55 + frac * Math.max(0.65, maxTierY - 2.55));
         }
       } else {
         for (let t = 0; t < tierCount; t++) {
@@ -1305,6 +1406,40 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       ];
 
       sides.forEach(({ sx, isRight }) => {
+        // Deep Emerald Kick-Base Plinth + Cream Marble Shelf Deck (Exactly like mockup!)
+        const baseKick = new THREE.Mesh(
+          new THREE.BoxGeometry(0.98, 0.28, wallShelfLength + 0.2),
+          emeraldMat
+        );
+        baseKick.position.set(sx, 0.14, shelfCenterZ);
+        scene.add(baseKick);
+        registerShelfClickable(baseKick, isRight ? 'right_lower' : 'left_lower');
+
+        const baseDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(1.02, 0.07, wallShelfLength + 0.24),
+          oakShelfMat
+        );
+        baseDeck.position.set(sx, 0.31, shelfCenterZ);
+        scene.add(baseDeck);
+
+        // Warm backlit accent panel behind the oak shelves
+        const backGlowPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, ch - 1.05, wallShelfLength),
+          new THREE.MeshStandardMaterial({
+            color: '#FFF9EC',
+            emissive: '#FFE8B0',
+            emissiveIntensity: 0.28,
+            roughness: 0.9,
+          })
+        );
+        backGlowPanel.position.set(
+          sx + (isRight ? 0.44 : -0.44),
+          (ch - 0.6) / 2,
+          shelfCenterZ
+        );
+        scene.add(backGlowPanel);
+
+        // Vertical sleek gold-oak dividers
         const postCount = config.shelves_per_wall + 1;
         for (let i = 0; i < postCount; i++) {
           const pz =
@@ -1312,10 +1447,10 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
             wallShelfLength / 2 +
             (i / Math.max(1, postCount - 1)) * wallShelfLength;
           const post = new THREE.Mesh(
-            new THREE.BoxGeometry(0.08, ch - 0.9, 0.08),
-            accentMat
+            new THREE.BoxGeometry(0.06, ch - 1.0, 0.06),
+            goldMat
           );
-          post.position.set(sx, (ch - 0.9) / 2, pz);
+          post.position.set(sx + (isRight ? 0.35 : -0.35), (ch - 0.85) / 2, pz);
           scene.add(post);
         }
 
@@ -1331,24 +1466,16 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           if (isClothingDecor && tierIdx === 0) {
             const rail = new THREE.Mesh(
               new THREE.CylinderGeometry(0.036, 0.036, wallShelfLength, 14),
-              accentMat
+              goldMat
             );
             rail.rotation.x = Math.PI / 2;
             rail.position.set(sx, ty, shelfCenterZ);
             scene.add(rail);
             registerShelfClickable(rail, slotKey);
-
-            const plinth = new THREE.Mesh(
-              new THREE.BoxGeometry(0.96, 0.22, wallShelfLength + 0.1),
-              wainscotMat
-            );
-            plinth.position.set(sx, 0.11, shelfCenterZ);
-            scene.add(plinth);
-            registerShelfClickable(plinth, slotKey);
           } else {
             const plank = new THREE.Mesh(
-              new THREE.BoxGeometry(0.96, 0.09, wallShelfLength + 0.16),
-              shelfMat
+              new THREE.BoxGeometry(0.96, 0.085, wallShelfLength + 0.16),
+              oakShelfMat
             );
             plank.position.set(sx, ty, shelfCenterZ);
             plank.castShadow = true;
@@ -1357,118 +1484,97 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
             registerShelfClickable(plank, slotKey);
 
             const led = new THREE.Mesh(
-              new THREE.BoxGeometry(0.06, 0.03, wallShelfLength),
-              ledStripMat
+              new THREE.BoxGeometry(0.055, 0.028, wallShelfLength),
+              warmLedMat
             );
-            led.position.set(sx + (isRight ? -0.4 : 0.4), ty - 0.06, shelfCenterZ);
+            led.position.set(sx + (isRight ? -0.38 : 0.38), ty - 0.055, shelfCenterZ);
             scene.add(led);
           }
         });
 
-        // Clickable Glowing Shelf Zone Header Placard right above each side wall!
+        // Rounded Dark-Emerald Gold-Trimmed Wall Section Sign (Matches Mockup!)
         const lowerSlot: ShelfSlotType = isRight ? 'right_lower' : 'left_lower';
         const upperSlot: ShelfSlotType = isRight ? 'right_upper' : 'left_upper';
         const totalOnSide =
           productsByShelf[lowerSlot].length + productsByShelf[upperSlot].length;
-        const headerTex = createShelfHeaderSignTexture(
-          isRight ? 'قسم الأرفف اليمنى' : 'قسم الأرفف اليسرى',
+        const wallTitle = isClothingDecor
+          ? isRight
+            ? 'أزياء وملابس'
+            : 'تشكيلة البوتيك'
+          : isTechDecor
+          ? isRight
+            ? 'إكسسوارات ذكية'
+            : 'أحدث الأجهزة'
+          : isRight
+          ? 'هدايا وتذكارات'
+          : 'منتجات مميزة';
+        const placardTex = createRoundedWallPlacardTexture(
+          wallTitle,
           totalOnSide,
           decor
         );
-        const headerSign = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.35, 0.52),
-          new THREE.MeshBasicMaterial({ map: headerTex, transparent: true })
+        const placard = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.05, 0.48),
+          new THREE.MeshBasicMaterial({ map: placardTex, transparent: true })
         );
-        headerSign.position.set(
-          sx + (isRight ? -0.18 : 0.18),
-          ch - 0.62,
-          shelfCenterZ
+        placard.position.set(
+          sx + (isRight ? -0.15 : 0.15),
+          ch - 0.65,
+          shelfCenterZ + 0.3
         );
-        headerSign.rotation.y = isRight ? -Math.PI / 2 : Math.PI / 2;
-        scene.add(headerSign);
-        registerShelfClickable(headerSign, lowerSlot);
+        placard.rotation.y = isRight ? -Math.PI / 2 : Math.PI / 2;
+        scene.add(placard);
+        registerShelfClickable(placard, lowerSlot);
       });
 
-      // Decor Props
-      if (isClothingDecor) {
-        const mirrorFrame = new THREE.Mesh(
-          new THREE.BoxGeometry(1.15, 2.38, 0.09),
-          accentMat
-        );
-        mirrorFrame.position.set(-hw + 1.15, 1.25, -dh + 0.32);
-        mirrorFrame.rotation.y = 0.55;
-        scene.add(mirrorFrame);
+      // 12. White Ceramic Potted Tropical Boutique Plants (Exact Mockup Styling!)
+      const addWhiteCeramicPlant = (px: number, pz: number, scale = 1) => {
+        const g = new THREE.Group();
+        g.position.set(px, 0, pz);
+        g.scale.setScalar(scale);
 
-        const mirrorGlass = new THREE.Mesh(
-          new THREE.BoxGeometry(1.0, 2.22, 0.11),
-          new THREE.MeshStandardMaterial({
-            color: '#E8F4F8',
-            roughness: 0.04,
-            metalness: 0.92,
-          })
-        );
-        mirrorGlass.position.set(-hw + 1.15, 1.25, -dh + 0.32);
-        mirrorGlass.rotation.y = 0.55;
-        scene.add(mirrorGlass);
-      }
-
-      if (isTechDecor) {
-        [-hw + 0.9, hw - 0.9].forEach((nx) => {
-          const neonBar = new THREE.Mesh(
-            new THREE.BoxGeometry(0.1, ch - 0.8, 0.1),
-            ledStripMat
-          );
-          neonBar.position.set(nx, ch / 2, -dh + 0.2);
-          scene.add(neonBar);
-        });
-      }
-
-      if (isOfficeDecor) {
-        const mapBoard = new THREE.Mesh(
-          new THREE.BoxGeometry(2.1, 1.4, 0.09),
-          accentMat
-        );
-        mapBoard.position.set(hw - 1.65, 2.25, -dh + 0.22);
-        scene.add(mapBoard);
-        const mapFace = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.94, 1.24),
-          new THREE.MeshStandardMaterial({ color: '#1E4E68', emissive: '#0F2E40' })
-        );
-        mapFace.position.set(hw - 1.65, 2.25, -dh + 0.28);
-        scene.add(mapFace);
-      }
-
-      const addPlant = (px: number, pz: number) => {
         const pot = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.3, 0.21, 0.52, 16),
-          new THREE.MeshStandardMaterial({ color: '#C97B4B', roughness: 0.7 })
+          new THREE.CylinderGeometry(0.32, 0.25, 0.62, 20),
+          whiteMarbleMat
         );
-        pot.position.set(px, 0.26, pz);
+        pot.position.set(0, 0.31, 0);
         pot.castShadow = true;
-        scene.add(pot);
+        g.add(pot);
 
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.055, 0.08, 0.82, 10),
-          new THREE.MeshStandardMaterial({ color: '#8A5D36', roughness: 0.6 })
-        );
-        trunk.position.set(px, 0.82, pz);
-        scene.add(trunk);
+        const leafMat = new THREE.MeshStandardMaterial({
+          color: '#2B7A3B',
+          roughness: 0.62,
+        });
+        const leafMatLight = new THREE.MeshStandardMaterial({
+          color: '#3FA04C',
+          roughness: 0.58,
+        });
 
-        const crown = new THREE.Mesh(
-          new THREE.SphereGeometry(0.45, 16, 12),
-          new THREE.MeshStandardMaterial({ color: '#1F963B', roughness: 0.75 })
-        );
-        crown.scale.set(1.2, 0.65, 1.2);
-        crown.position.set(px, 1.34, pz);
-        crown.castShadow = true;
-        scene.add(crown);
+        for (let i = 0; i < 8; i++) {
+          const angle = (i / 8) * Math.PI * 2;
+          const leaf = new THREE.Mesh(
+            new THREE.ConeGeometry(0.14, 0.72, 6),
+            i % 2 === 0 ? leafMat : leafMatLight
+          );
+          leaf.position.set(
+            Math.cos(angle) * 0.18,
+            0.88 + (i % 3) * 0.1,
+            Math.sin(angle) * 0.18
+          );
+          leaf.rotation.z = Math.cos(angle) * 0.45;
+          leaf.rotation.x = Math.sin(angle) * 0.45;
+          leaf.castShadow = true;
+          g.add(leaf);
+        }
+        scene.add(g);
       };
-      addPlant(-hw + 0.75, dh - 0.9);
-      addPlant(hw - 0.75, dh - 0.9);
-      if (!isClothingDecor) addPlant(-hw + 1.15, -dh + 0.75);
-      if (!isOfficeDecor) addPlant(hw - 1.15, -dh + 0.75);
 
-      // 10. FLUSH-MOUNTED REALISTIC SLOT COORDINATES ENGINE
+      addWhiteCeramicPlant(-hw + 0.82, dh - 0.92, 1.05);
+      addWhiteCeramicPlant(hw - 0.82, dh - 0.92, 1.05);
+      addWhiteCeramicPlant(-hw + 1.05, -dh + 1.55, 0.95);
+      if (!isOfficeDecor) addWhiteCeramicPlant(hw - 1.05, -dh + 1.55, 0.95);
+
+      // 13. FLUSH-MOUNTED REALISTIC MERCHANDISE ENGINE
       const bays = config.shelves_per_wall;
       const bayZs: number[] = [];
       for (let i = 0; i < bays; i++) {
@@ -1477,7 +1583,6 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         bayZs.push(shelfCenterZ + usableLen / 2 - frac * usableLen);
       }
 
-      // Each coordinate represents the EXACT resting surface (or rail Y for hanging garments!)
       const slotCoords: Record<
         ShelfSlotType,
         Array<{
@@ -1490,14 +1595,14 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       > = {
         window_display: [
           {
-            surfacePos: [-winCenterX, 0.53, dh - 0.62],
+            surfacePos: [-curbCenterX, 0.31, dh - 0.18],
             rotY: 0,
             normal: [0, 0, 1],
             tierIdx: 0,
             isHangingRail: false,
           },
           {
-            surfacePos: [winCenterX, 0.53, dh - 0.62],
+            surfacePos: [curbCenterX, 0.31, dh - 0.18],
             rotY: 0,
             normal: [0, 0, 1],
             tierIdx: 0,
@@ -1506,21 +1611,21 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         ],
         center_island: [
           {
-            surfacePos: [-0.56, 0.92, islandZ - 0.14],
+            surfacePos: [-0.58, 0.91, islandZ - 0.14],
             rotY: 0.3,
             normal: [-0.28, 0, 0.96],
             tierIdx: 0,
             isHangingRail: false,
           },
           {
-            surfacePos: [0.56, 0.92, islandZ - 0.14],
+            surfacePos: [0.58, 0.91, islandZ - 0.14],
             rotY: -0.3,
             normal: [0.28, 0, 0.96],
             tierIdx: 0,
             isHangingRail: false,
           },
           {
-            surfacePos: [0, 0.92, islandZ + 0.48],
+            surfacePos: [0, 0.91, islandZ + 0.52],
             rotY: 0,
             normal: [0, 0, 1],
             tierIdx: 0,
@@ -1535,7 +1640,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
       tierHeights.forEach((ty, tierIdx) => {
         const isRail = isClothingDecor && tierIdx === 0;
-        const surfaceY = isRail ? ty : ty + 0.045;
+        const surfaceY = isRail ? ty : ty + 0.043;
         const rightKey: ShelfSlotType = tierIdx === 0 ? 'right_lower' : 'right_upper';
         const leftKey: ShelfSlotType = tierIdx === 0 ? 'left_lower' : 'left_upper';
 
@@ -1559,9 +1664,8 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
       const swayingGarments: THREE.Object3D[] = [];
       const occupiedKeys = new Set<string>();
-      const cardScale = bays >= 5 ? 0.84 : 0.94;
+      const cardScale = bays >= 5 ? 0.84 : 0.92;
 
-      // 11. RENDER EVERY REAL STORE PRODUCT FLUSH ON ITS ASSIGNED SHELF WITH REALISTIC PACKAGING & PRICE TAGS!
       slotAssignments.forEach(({ product, slot, indexInSlot }) => {
         const coord = slotCoords[slot]?.[indexInSlot];
         if (!coord) return;
@@ -1592,7 +1696,6 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           effectiveStyle = 'glass_case';
         }
 
-        // If clothing_hanger was selected on a regular shelf (not rail), fall back cleanly to mannequin_stand
         if (effectiveStyle === 'clothing_hanger' && !coord.isHangingRail) {
           effectiveStyle = 'mannequin_stand';
         }
@@ -1602,10 +1705,9 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         group.rotation.y = coord.rotY;
         group.scale.setScalar(cardScale);
 
-        const initialPhotoTex = createRealProductPhotoTexture(product.title, decor);
         const photoFrontMat = new THREE.MeshStandardMaterial({
-          map: initialPhotoTex,
-          roughness: 0.3,
+          map: createRealProductPhotoTexture(product.title, decor),
+          roughness: 0.28,
           metalness: 0.04,
         });
         const boxSideMat = new THREE.MeshStandardMaterial({
@@ -1613,43 +1715,37 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           roughness: 0.42,
           metalness: 0.12,
         });
-        const boxTopMat = new THREE.MeshStandardMaterial({
-          color: '#FFFFFF',
-          roughness: 0.35,
-        });
 
         let hitTarget: THREE.Mesh;
 
         if (effectiveStyle === 'clothing_hanger') {
-          // HOOK SITS FLUSH ON THE GOLD RAIL (local y = 0)!
           const hook = new THREE.Mesh(
             new THREE.TorusGeometry(0.055, 0.015, 8, 16, Math.PI),
-            accentMat
+            goldMat
           );
           hook.position.set(0, -0.02, 0);
           group.add(hook);
 
-          const hangerLeft = new THREE.Mesh(
+          const hLeft = new THREE.Mesh(
             new THREE.CylinderGeometry(0.016, 0.016, 0.42, 8),
-            shelfMat
+            oakShelfMat
           );
-          hangerLeft.position.set(-0.18, -0.13, 0);
-          hangerLeft.rotation.z = 1.24;
-          group.add(hangerLeft);
+          hLeft.position.set(-0.18, -0.13, 0);
+          hLeft.rotation.z = 1.24;
+          group.add(hLeft);
 
-          const hangerRight = new THREE.Mesh(
+          const hRight = new THREE.Mesh(
             new THREE.CylinderGeometry(0.016, 0.016, 0.42, 8),
-            shelfMat
+            oakShelfMat
           );
-          hangerRight.position.set(0.18, -0.13, 0);
-          hangerRight.rotation.z = -1.24;
-          group.add(hangerRight);
+          hRight.position.set(0.18, -0.13, 0);
+          hRight.rotation.z = -1.24;
+          group.add(hRight);
 
-          // Garment drape hanging smoothly from hanger shoulders down to local y = -1.08
           const garment = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.9, 0.12), [
             boxSideMat,
             boxSideMat,
-            shelfMat,
+            oakShelfMat,
             boxSideMat,
             photoFrontMat,
             photoFrontMat,
@@ -1658,11 +1754,11 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           garment.castShadow = true;
           group.add(garment);
 
-          // Small price tag pinned neatly on bottom corner
-          const tagTex = createShelfPriceTagTexture(priceText, product.title, decor);
           const priceTag = new THREE.Mesh(
             new THREE.PlaneGeometry(0.46, 0.15),
-            new THREE.MeshBasicMaterial({ map: tagTex })
+            new THREE.MeshBasicMaterial({
+              map: createShelfPriceTagTexture(priceText, product.title, decor),
+            })
           );
           priceTag.position.set(0, -1.18, 0.08);
           group.add(priceTag);
@@ -1670,26 +1766,25 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           hitTarget = garment;
           swayingGarments.push(group);
         } else if (effectiveStyle === 'mannequin_stand') {
-          // WEIGHTED GOLD BASE SITS FLUSH ON SURFACE (local y = 0)!
           const base = new THREE.Mesh(
             new THREE.CylinderGeometry(0.24, 0.28, 0.06, 18),
-            accentMat
+            goldMat
           );
           base.position.set(0, 0.03, 0);
           group.add(base);
 
           const pole = new THREE.Mesh(
             new THREE.CylinderGeometry(0.03, 0.03, 0.34, 12),
-            accentMat
+            goldMat
           );
           pole.position.set(0, 0.22, 0);
           group.add(pole);
 
           const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.84, 0.18), [
-            accentMat,
-            accentMat,
-            accentMat,
-            accentMat,
+            goldMat,
+            goldMat,
+            goldMat,
+            goldMat,
             photoFrontMat,
             boxSideMat,
           ]);
@@ -1699,16 +1794,16 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
           const neck = new THREE.Mesh(
             new THREE.CylinderGeometry(0.08, 0.1, 0.12, 14),
-            accentMat
+            goldMat
           );
           neck.position.set(0, 1.26, 0);
           group.add(neck);
 
-          // Front counter price plaque
-          const tagTex = createShelfPriceTagTexture(priceText, product.title, decor);
           const pricePlaque = new THREE.Mesh(
             new THREE.PlaneGeometry(0.46, 0.15),
-            new THREE.MeshBasicMaterial({ map: tagTex })
+            new THREE.MeshBasicMaterial({
+              map: createShelfPriceTagTexture(priceText, product.title, decor),
+            })
           );
           pricePlaque.position.set(0, 0.14, 0.3);
           pricePlaque.rotation.x = -0.35;
@@ -1716,10 +1811,9 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
           hitTarget = torso;
         } else if (effectiveStyle === 'glass_case') {
-          // LUXURY PLINTH & GLASS VITRINE FLUSH AT LOCAL y = 0!
           const plinth = new THREE.Mesh(
             new THREE.BoxGeometry(0.76, 0.07, 0.46),
-            accentMat
+            goldMat
           );
           plinth.position.set(0, 0.035, 0);
           group.add(plinth);
@@ -1727,7 +1821,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           const innerProduct = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.68, 0.24), [
             boxSideMat,
             boxSideMat,
-            boxTopMat,
+            whiteMarbleMat,
             boxSideMat,
             photoFrontMat,
             boxSideMat,
@@ -1743,10 +1837,11 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           vitrine.position.set(0, 0.46, 0);
           group.add(vitrine);
 
-          const tagTex = createShelfPriceTagTexture(priceText, product.title, decor);
           const priceTag = new THREE.Mesh(
             new THREE.PlaneGeometry(0.48, 0.15),
-            new THREE.MeshBasicMaterial({ map: tagTex })
+            new THREE.MeshBasicMaterial({
+              map: createShelfPriceTagTexture(priceText, product.title, decor),
+            })
           );
           priceTag.position.set(0, 0.08, 0.28);
           priceTag.rotation.x = -0.35;
@@ -1754,16 +1849,13 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
 
           hitTarget = innerProduct;
         } else {
-          // REALISTIC PHYSICAL PRODUCT BOX FLUSH ON SHELF + NEAT BACK-ROW STOCK TWIN + SHELF-EDGE PRICE TAG!
           const boxW = 0.56;
           const boxH = 0.64;
           const boxD = 0.26;
-
-          // Front primary unit standing flush on the shelf (bottom at local y = 0)
           const mainBox = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), [
             boxSideMat,
             boxSideMat,
-            boxTopMat,
+            whiteMarbleMat,
             boxSideMat,
             photoFrontMat,
             boxSideMat,
@@ -1773,24 +1865,23 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           mainBox.receiveShadow = true;
           group.add(mainBox);
 
-          // Neat stocked back-row twin unit right behind it (gives genuine full-shelf depth!)
           if (product.quantity > 1) {
             const backBox = new THREE.Mesh(
               new THREE.BoxGeometry(boxW * 0.96, boxH * 0.96, boxD),
-              [boxSideMat, boxSideMat, boxTopMat, boxSideMat, photoFrontMat, boxSideMat]
+              [boxSideMat, boxSideMat, whiteMarbleMat, boxSideMat, photoFrontMat, boxSideMat]
             );
             backBox.position.set(0.04, (boxH * 0.96) / 2, -0.2);
             backBox.castShadow = true;
             group.add(backBox);
           }
 
-          // Realistic shelf-edge price tag clipped right onto the front lip of the plank!
-          const tagTex = createShelfPriceTagTexture(priceText, product.title, decor);
           const shelfTag = new THREE.Mesh(
             new THREE.PlaneGeometry(0.48, 0.15),
-            new THREE.MeshBasicMaterial({ map: tagTex })
+            new THREE.MeshBasicMaterial({
+              map: createShelfPriceTagTexture(priceText, product.title, decor),
+            })
           );
-          shelfTag.position.set(0, -0.045, 0.44);
+          shelfTag.position.set(0, -0.043, 0.44);
           shelfTag.rotation.x = -0.22;
           group.add(shelfTag);
 
@@ -1801,79 +1892,84 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         clickableProductMeshes.push(hitTarget);
         meshToProduct.set(hitTarget, product);
 
-        // Save world position for smooth walk-to-product focus!
         productWorldPosRef.current.set(product.id, {
           pos: new THREE.Vector3(...coord.surfacePos),
           normal: new THREE.Vector3(...coord.normal),
         });
 
-        // Load real high-res product image asynchronously
         if (imgUrl) {
           const img = new Image();
           img.crossOrigin = 'anonymous';
           img.onload = () => {
-            const loadedTex = createRealProductPhotoTexture(product.title, decor, img);
-            photoFrontMat.map = loadedTex;
+            photoFrontMat.map = createRealProductPhotoTexture(product.title, decor, img);
             photoFrontMat.needsUpdate = true;
           };
           img.src = imgUrl;
         }
       });
 
-      // 12. SUBTLE REALISTIC BOUTIQUE DECOR FILLER PROPS ON EMPTY SHELF BAYS
-      //     (So every shelf looks tidy & stocked — clicking them still walks to that shelf!)
-      const fillerColors = ['#E8EFE9', '#F4EBD9', '#DDE8E0', '#EFE6DC'];
+      // 14. Subtle Neat Boutique Display Props on Unoccupied Bays (warm amber jars / ivory gift bags / folded apparel)
+      const amberMat = new THREE.MeshStandardMaterial({
+        color: '#D9821E',
+        roughness: 0.18,
+        metalness: 0.12,
+      });
+      const creamBagMat = new THREE.MeshStandardMaterial({
+        color: '#F5EFE3',
+        roughness: 0.72,
+      });
       (['right_lower', 'left_lower', 'right_upper', 'left_upper'] as ShelfSlotType[]).forEach(
         (slotKey) => {
           const coords = slotCoords[slotKey];
           coords.forEach((coord, idx) => {
             if (occupiedKeys.has(`${slotKey}:${idx}`)) return;
             if (coord.isHangingRail) {
-              // Neat folded garment stack on the plinth below empty hanging bays
               const foldGroup = new THREE.Group();
-              foldGroup.position.set(coord.surfacePos[0], 0.22, coord.surfacePos[2]);
+              foldGroup.position.set(coord.surfacePos[0], 0.35, coord.surfacePos[2]);
               foldGroup.rotation.y = coord.rotY;
               for (let s = 0; s < 3; s++) {
                 const folded = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.46, 0.08, 0.34),
-                  new THREE.MeshStandardMaterial({
-                    color: fillerColors[(idx + s) % fillerColors.length],
-                    roughness: 0.78,
-                  })
+                  new THREE.BoxGeometry(0.46, 0.075, 0.34),
+                  s % 2 === 0 ? creamBagMat : oakShelfMat
                 );
-                folded.position.set(0, 0.04 + s * 0.085, 0);
-                folded.castShadow = true;
+                folded.position.set(0, 0.04 + s * 0.08, 0);
                 foldGroup.add(folded);
                 registerShelfClickable(folded, slotKey);
               }
               scene.add(foldGroup);
             } else {
-              // Minimalist neat luxury packaging cube sitting flush on empty shelf bay
-              const propBox = new THREE.Mesh(
-                new THREE.BoxGeometry(0.36, 0.28, 0.28),
-                new THREE.MeshStandardMaterial({
-                  color: fillerColors[idx % fillerColors.length],
-                  roughness: 0.65,
-                })
-              );
-              propBox.position.set(
-                coord.surfacePos[0],
-                coord.surfacePos[1] + 0.14,
-                coord.surfacePos[2]
-              );
-              propBox.rotation.y = coord.rotY;
-              propBox.castShadow = true;
-              scene.add(propBox);
-              registerShelfClickable(propBox, slotKey);
+              // Pair of minimalist golden-capped boutique jars / luxury boxes
+              [-0.14, 0.14].forEach((ox) => {
+                const jar = new THREE.Mesh(
+                  new THREE.CylinderGeometry(0.11, 0.11, 0.24, 16),
+                  idx % 2 === 0 ? amberMat : creamBagMat
+                );
+                jar.position.set(
+                  coord.surfacePos[0],
+                  coord.surfacePos[1] + 0.12,
+                  coord.surfacePos[2] + ox
+                );
+                jar.castShadow = true;
+                scene.add(jar);
+                registerShelfClickable(jar, slotKey);
+
+                const lid = new THREE.Mesh(
+                  new THREE.CylinderGeometry(0.095, 0.095, 0.05, 16),
+                  goldMat
+                );
+                lid.position.set(
+                  coord.surfacePos[0],
+                  coord.surfacePos[1] + 0.26,
+                  coord.surfacePos[2] + ox
+                );
+                scene.add(lid);
+              });
             }
           });
         }
       );
 
-      // 13. 3D RAYCASTING:
-      //     Priority 1: Shop Owner Avatar -> In-Store Live Chat
-      //     Priority 2: Specific Real Product -> Zoom to Product & Quick-Buy HUD
-      //     Priority 3: ANY Shelf / Island / Window / Section Header -> Walk right up to that Shelf & Show Shelf Contents!
+      // 15. Raycasting (Shopkeeper -> Live Chat | Product -> Focus & Buy | Shelf -> Walk-to-Shelf!)
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
       let downX = 0;
@@ -1923,11 +2019,10 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       activeRenderer.domElement.addEventListener('pointerdown', onPointerDown);
       activeRenderer.domElement.addEventListener('pointerup', onPointerUp);
 
-      // 14. Resize Observer
       const handleResize = () => {
         if (!container) return;
-        const w = container.clientWidth || 640;
-        const h = container.clientHeight || 440;
+        const w = container.clientWidth || 960;
+        const h = container.clientHeight || 540;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         activeRenderer.setSize(w, h);
@@ -1937,9 +2032,7 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         ro.observe(container);
       }
 
-      // 15. Animation Loop
       const clock = new THREE.Clock();
-
       const animate = () => {
         rafId = window.requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
@@ -1963,11 +2056,11 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         });
 
         if (ownerAvatarGroup) {
-          ownerAvatarGroup.position.y = Math.sin(t * 1.8) * 0.03;
-          ownerAvatarGroup.rotation.y = Math.sin(t * 0.9) * 0.08;
+          ownerAvatarGroup.position.y = Math.sin(t * 1.8) * 0.025;
+          ownerAvatarGroup.rotation.y = Math.sin(t * 0.9) * 0.07;
         }
         if (speechBubbleMesh) {
-          speechBubbleMesh.position.y = 2.66 + Math.sin(t * 2.5) * 0.04;
+          speechBubbleMesh.position.y = 2.52 + Math.sin(t * 2.5) * 0.035;
         }
 
         activeControls.update();
@@ -1991,14 +2084,16 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
       cleanupListeners?.();
       controls?.dispose();
       renderer?.dispose();
+      cameraRef.current = null;
+      controlsRef.current = null;
     };
   }, [
     store.id,
     store.name,
+    store.description,
     store.business_type,
     store.region?.name_ar,
     store.logo_url,
-    store.cover_url,
     config.shop_size,
     config.shelf_tiers,
     config.shelves_per_wall,
@@ -2013,164 +2108,202 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
     productsByShelf,
     isClothingDecor,
     isTechDecor,
-    isGroceryDecor,
     isOfficeDecor,
   ]);
 
   const focusedShelfProducts = focusedShelf ? productsByShelf[focusedShelf] : [];
 
+  const handlePrimaryCartButton = () => {
+    if (
+      selectedProduct &&
+      selectedProduct.quantity > 0 &&
+      selectedProduct.availability_status !== 'out_of_stock'
+    ) {
+      onAddToCart(selectedProduct);
+      return;
+    }
+    if (onOpenCart) {
+      onOpenCart();
+      return;
+    }
+    if (displayProducts.length > 0) {
+      walkToShelf('left_lower');
+    }
+  };
+
   return (
     <section
+      dir="rtl"
       className={
         isExpanded
-          ? 'fixed inset-0 z-[95] flex flex-col bg-[#082414]'
-          : 'mt-6 overflow-hidden rounded-[28px] border-2 border-[#6BC644] bg-white shadow-[0_18px_46px_rgba(12,68,34,0.16)]'
+          ? 'fixed inset-0 z-[95] flex flex-col bg-[#F5F2EB]'
+          : 'overflow-hidden rounded-[28px] border border-[#DCE8DF] bg-white shadow-[0_20px_54px_rgba(12,68,34,0.14)]'
       }
     >
-      {/* Top Interactive 3D Showroom Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E5F1E9] bg-gradient-to-l from-[#EEFBF0] via-white to-[#F7FAF7] px-4 py-3.5 sm:px-5">
-        <div className="flex items-center gap-2.5">
-          <span className="socotra-pill-green flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white">
-            <Box className="h-5 w-5 text-[#FFE066]" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="text-sm font-black text-[#0D5229] sm:text-base">
-                {decor.emoji} {decor.labelAr} (3D)
-              </h2>
-              <span className="rounded-full bg-[#E5FAD2] px-2 py-0.5 font-latin text-[10px] font-black text-[#0D622F]">
-                {sizeSpec.labelAr} • {config.shelf_tiers} طوابق
-              </span>
-            </div>
-            <p className="text-[11px] font-semibold text-[#5E7068]">
-              اضغط على أي رف داخل المحل لتذهب إليه مباشرة وتشاهد بضائعه المرتبة، أو اضغط على البائع للدردشة!
+      {/* ROW 1: SIGNATURE LUXURY WHITE BOUTIQUE HEADER BAR (Exact Mockup Architecture!) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDF3EE] bg-white px-4 py-3 sm:px-6">
+        {/* Right: Emerald Home Circle + Store Name & Tagline */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => applyCameraPreset('walk_in')}
+            title="واجهة المحل الرئيسية"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0E6431] text-white shadow-sm transition hover:bg-[#0B4F27]"
+          >
+            <Home className="h-5 w-5" />
+          </button>
+          <div className="min-w-0 text-right">
+            <h2 className="truncate text-sm font-black text-[#123D2B] sm:text-base">
+              {decor.emoji} {store.name}
+            </h2>
+            <p className="truncate text-[11px] font-semibold text-[#5E7068]">
+              {BUSINESS_TYPE_LABELS[store.business_type]} •{' '}
+              {store.region?.name_ar ?? 'جزيرة سقطرى'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {config.show_owner_avatar && (
+        {/* Center: Socotra Market Brand Mark (Visible on tablet/desktop matching mockup!) */}
+        <div className="hidden items-center gap-2 lg:flex">
+          <img
+            src="/socotra-logo.jpg"
+            alt="سوق سقطرى"
+            className="h-10 w-10 rounded-xl object-cover shadow-xs"
+          />
+          <div className="text-right">
+            <p className="text-base font-black leading-none text-[#0E5C2C]">
+              سوق سقطرى
+            </p>
+            <p className="mt-0.5 text-[10px] font-bold text-[#5E7068]">
+              كل ما تحتاجه.. في مكان واحد
+            </p>
+          </div>
+        </div>
+
+        {/* Left: Chat with Seller Green Pill + Help Pill + Search Toggle */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openShopkeeperChat(null)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0E6431] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-[#0A4E26]"
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-[#FFE066]" />
+            <span>تحدث مع البائع</span>
+          </button>
+
+          {onOpenHelp && (
             <button
               type="button"
-              onClick={() => openShopkeeperChat(null)}
-              className="socotra-pill-green inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-black text-white shadow-sm"
+              onClick={onOpenHelp}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE6DF] bg-[#FAFDFB] px-3.5 py-2 text-xs font-extrabold text-[#163628] transition hover:border-[#0E6431]/40 hover:bg-[#EEF9F1]"
             >
-              <UserCheck className="h-3.5 w-3.5 text-[#FFE066]" />
-              تحدث مع البائع
+              <Headphones className="h-3.5 w-3.5 text-[#0E6431]" />
+              <span className="hidden sm:inline">مساعدة</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setAutoRotate((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
-              autoRotate
-                ? 'border-[#35A645] bg-[#E5FAD2] text-[#0D5B2B]'
-                : 'border-[#D8E8DD] bg-white text-[#5E7068]'
-            }`}
-          >
-            <RotateCw className={`h-3.5 w-3.5 ${autoRotate ? 'animate-spin' : ''}`} />
-            دوران
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#D8E8DD] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#0D5229] hover:bg-[#EEFAEF]"
-          >
-            {isExpanded ? (
-              <>
-                <Minimize2 className="h-3.5 w-3.5" />
-                تصغير
-              </>
-            ) : (
-              <>
-                <Maximize2 className="h-3.5 w-3.5" />
-                ملء الشاشة
-              </>
-            )}
-          </button>
+
+          {displayProducts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSearchOpen((v) => !v)}
+              title="بحث عن بضاعة داخل المحل"
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                searchOpen
+                  ? 'border-[#0E6431] bg-[#0E6431] text-white'
+                  : 'border-[#DCE6DF] bg-[#FAFDFB] text-[#163628] hover:border-[#0E6431]/40'
+              }`}
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Quick Walk-to-Shelf & Camera Navigation Bar */}
-      <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-[#EBF3ED] bg-[#F7FBF8] px-4 py-2">
-        <button
-          type="button"
-          onClick={() => applyCameraPreset('walk_in')}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
-            !focusedShelf && activePreset === 'walk_in'
-              ? 'socotra-pill-green text-white'
-              : 'border border-[#DCECE0] bg-white text-[#162720] hover:border-[#6BC644]'
-          }`}
-        >
-          <Camera className="h-3.5 w-3.5" />
-          دخول المحل
-        </button>
+      {/* ROW 2: WHITE SHELF & SECTION PILLS + EMERALD "عودة إلى المتاجر" PILL (Exact Mockup!) */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#E8F0EA] bg-[#F7F9F7] px-4 py-2.5 sm:px-6">
+        <div className="no-scrollbar flex flex-1 flex-nowrap items-center gap-2 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => applyCameraPreset('walk_in')}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-extrabold shadow-2xs transition ${
+              !focusedShelf && activePreset === 'walk_in'
+                ? 'border-[#0E6431] bg-[#EEF9F1] text-[#0E5C2C]'
+                : 'border-[#E2EAE4] bg-white text-[#1E332A] hover:border-[#0E6431]/40'
+            }`}
+          >
+            <span>جميع المنتجات</span>
+            <span className="font-latin text-[11px] font-black text-[#0E6431]">
+              ({displayProducts.length})
+            </span>
+          </button>
 
-        {(Object.keys(SHELF_ZONE_META) as ShelfSlotType[]).map((slotKey) => {
-          const meta = SHELF_ZONE_META[slotKey];
-          const count = productsByShelf[slotKey].length;
-          const active = focusedShelf === slotKey;
-          return (
-            <button
-              key={slotKey}
-              type="button"
-              onClick={() => walkToShelf(slotKey)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
-                active
-                  ? 'socotra-pill-green text-white shadow-sm'
-                  : 'border border-[#DCECE0] bg-white text-[#162720] hover:border-[#6BC644]'
-              }`}
-            >
-              <span>{meta.icon}</span>
-              <span>{meta.shortLabel}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 font-latin text-[10px] font-black ${
+          {(Object.keys(SHELF_ZONE_META) as ShelfSlotType[]).map((slotKey) => {
+            const meta = SHELF_ZONE_META[slotKey];
+            const count = productsByShelf[slotKey].length;
+            const active = focusedShelf === slotKey;
+            return (
+              <button
+                key={slotKey}
+                type="button"
+                onClick={() => walkToShelf(slotKey)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold shadow-2xs transition ${
                   active
-                    ? 'bg-white/20 text-[#FFE066]'
-                    : count > 0
-                    ? 'bg-[#E5FAD2] text-[#0D622F]'
-                    : 'bg-[#F1F5F2] text-[#7A8C82]'
+                    ? 'border-[#0E6431] bg-[#0E6431] text-white'
+                    : 'border-[#E2EAE4] bg-white text-[#1E332A] hover:border-[#0E6431]/45'
                 }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+                <span>{meta.icon}</span>
+                <span>{meta.shortLabel}</span>
+                {count > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-latin text-[10px] font-black ${
+                      active
+                        ? 'bg-white/20 text-[#FFE066]'
+                        : 'bg-[#E8F7EC] text-[#0E6431]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
         <button
           type="button"
-          onClick={() => applyCameraPreset('overview')}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
-            !focusedShelf && activePreset === 'overview'
-              ? 'socotra-pill-green text-white'
-              : 'border border-[#DCECE0] bg-white text-[#162720] hover:border-[#6BC644]'
-          }`}
+          onClick={() => {
+            if (onBackToStores) onBackToStores();
+            else if (window.history.length > 1) navigate(-1);
+            else navigate('/stores');
+          }}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0E6431] px-4 py-1.5 text-xs font-black text-white shadow-xs transition hover:bg-[#0A4E26]"
         >
-          جولة 360°
+          <span>عودة إلى المتاجر</span>
+          <ArrowLeft className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* In-Store 3D Product Instant Search Bar (Walk directly to any product on its shelf!) */}
-      {displayProducts.length > 0 && (
-        <div className="relative border-b border-[#EBF3ED] bg-white px-4 py-2">
+      {/* Collapsible Instant In-Store Product Search Bar */}
+      {searchOpen && displayProducts.length > 0 && (
+        <div className="border-b border-[#E6EFE8] bg-white px-4 py-2.5 sm:px-6">
           <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-[#5E7068]" />
+            <Search className="pointer-events-none absolute right-3.5 h-4 w-4 text-[#5E7068]" />
             <input
               type="text"
+              autoFocus
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`ابحث عن بضاعة داخل ${store.name} للذهاب إلى رفّها فوراً...`}
-              className="w-full rounded-full border border-[#DCECE0] bg-[#F7FBF8] py-1.5 pr-8 pl-8 text-xs font-semibold text-[#14261E] focus:border-[#14813B] focus:bg-white focus:outline-none"
+              className="w-full rounded-full border border-[#CBE2D1] bg-[#F7FBF8] py-2 pr-10 pl-9 text-xs font-semibold text-[#14261E] focus:border-[#0E6431] focus:bg-white focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="مسح البحث"
-                className="absolute left-2.5 text-[#61756B] hover:text-[#0D5229]"
+                className="absolute left-3 text-[#61756B] hover:text-[#0E5C2C]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -2188,19 +2321,17 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
                     prod.images?.[0]?.image_url ||
                     '/sections/socotra-banner.jpg';
                   const slotInfo =
-                    SHELF_ZONE_META[prod.shelf_slot || 'right_lower'];
-                  const soldOut =
-                    prod.quantity <= 0 ||
-                    prod.availability_status === 'out_of_stock';
+                    SHELF_ZONE_META[prod.shelf_slot || 'left_lower'];
                   return (
                     <button
                       key={prod.id}
                       type="button"
                       onClick={() => {
                         setSearchQuery('');
+                        setSearchOpen(false);
                         walkToProduct(prod);
                       }}
-                      className="inline-flex items-center gap-2 rounded-2xl border border-[#CBE6D2] bg-[#F4FBF6] px-2.5 py-1.5 text-right text-[11px] transition hover:border-[#0C5A2B] hover:bg-[#E7F8EC]"
+                      className="inline-flex items-center gap-2 rounded-2xl border border-[#CBE6D2] bg-[#F4FBF6] px-2.5 py-1.5 text-right text-[11px] transition hover:border-[#0E6431] hover:bg-[#E7F8EC]"
                     >
                       <img
                         src={thumb}
@@ -2214,7 +2345,6 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
                           <span className="font-latin text-[#14813B]">
                             {formatPrice(prod.price, prod.currency)}
                           </span>
-                          {soldOut ? ' • نفد' : ` • متاح ${prod.quantity}`}
                         </p>
                       </div>
                     </button>
@@ -2226,12 +2356,12 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
         </div>
       )}
 
-      {/* LIVE 3D WEBGL SHOWROOM CANVAS */}
+      {/* LIVE FULL-BLEED 3D ARCHITECTURAL SHOWROOM CANVAS */}
       <div
         className={
           isExpanded
-            ? 'relative flex-1 w-full bg-[#D7EEF9]'
-            : 'relative h-[440px] w-full bg-[#D7EEF9] sm:h-[530px]'
+            ? 'relative flex-1 w-full bg-[#EAE4D8]'
+            : 'relative h-[470px] w-full bg-[#EAE4D8] sm:h-[570px] lg:h-[630px]'
         }
       >
         {webglError ? (
@@ -2251,18 +2381,80 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           />
         )}
 
-        {!selectedProduct && !focusedShelf && !chatOpenInsideShop && !webglError && (
-          <div className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#072B15]/78 px-3 py-1 text-[11px] font-extrabold text-white backdrop-blur-md">
-            <Move3d className="h-3.5 w-3.5 text-[#FFE066]" />
-            <span>اضغط على أي رف للذهاب إليه • أو على بضاعة للشراء</span>
+        {/* RIGHT FLOATING ZOOM IN / ZOOM OUT / FULLSCREEN DARK CIRCLE STACK (Exact Mockup!) */}
+        {!webglError && (
+          <div className="absolute left-3.5 bottom-24 z-10 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => handleZoom(0.78)}
+              title="تقريب"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#121D17]/75 text-white shadow-lg backdrop-blur-md transition hover:bg-[#0E6431]"
+            >
+              <ZoomIn className="h-4.5 w-4.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoom(1.25)}
+              title="تبعيد"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#121D17]/75 text-white shadow-lg backdrop-blur-md transition hover:bg-[#0E6431]"
+            >
+              <ZoomOut className="h-4.5 w-4.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsExpanded((v) => !v)}
+              title={isExpanded ? 'تصغير' : 'ملء الشاشة'}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#121D17]/75 text-white shadow-lg backdrop-blur-md transition hover:bg-[#0E6431]"
+            >
+              {isExpanded ? (
+                <Minimize2 className="h-4.5 w-4.5" />
+              ) : (
+                <Maximize2 className="h-4.5 w-4.5" />
+              )}
+            </button>
           </div>
         )}
 
-        {/* SHELF INSPECTOR OVERLAY (Opens automatically when customer walks to ANY shelf!) */}
+        {/* BOTTOM-RIGHT FLOATING "عرض ثلاثي الأبعاد 360°" WHITE PILL (Exact Mockup!) */}
+        {!focusedShelf && !selectedProduct && !chatOpenInsideShop && !webglError && (
+          <>
+            <button
+              type="button"
+              onClick={() => setAutoRotate((v) => !v)}
+              className={`absolute right-4 bottom-4 z-10 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-black shadow-[0_10px_28px_rgba(0,0,0,0.18)] backdrop-blur-md transition sm:px-5 sm:text-sm ${
+                autoRotate
+                  ? 'border-[#35A645] bg-[#E8F9EC]/95 text-[#0B5528]'
+                  : 'border-white/80 bg-white/95 text-[#142B20] hover:bg-white'
+              }`}
+            >
+              <RotateCw
+                className={`h-4 w-4 text-[#0E6431] ${autoRotate ? 'animate-spin' : ''}`}
+              />
+              <span>عرض ثلاثي الأبعاد 360°</span>
+              <Box className="h-4 w-4 text-[#0E6431]" />
+            </button>
+
+            {/* BOTTOM-LEFT FLOATING EMERALD "إضافة إلى السلة" CAPSULE (Exact Mockup!) */}
+            <button
+              type="button"
+              onClick={handlePrimaryCartButton}
+              className="absolute left-4 bottom-4 z-10 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-l from-[#0B5D28] via-[#0F6F33] to-[#1A8A41] px-4 py-2.5 text-xs font-black text-white shadow-[0_12px_30px_rgba(11,93,40,0.4)] transition hover:brightness-105 sm:px-6 sm:text-sm"
+            >
+              <span>
+                {cartCount > 0 ? `السلة (${cartCount})` : 'إضافة إلى السلة'}
+              </span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0E6431]">
+                <ShoppingCart className="h-4 w-4" />
+              </span>
+            </button>
+          </>
+        )}
+
+        {/* SHELF INSPECTOR OVERLAY (When customer walks to ANY shelf!) */}
         {focusedShelf && !selectedProduct && !chatOpenInsideShop && (
           <div
             dir="rtl"
-            className="absolute inset-x-2.5 bottom-2.5 z-20 mx-auto max-w-2xl overflow-hidden rounded-[22px] border-2 border-[#35A645] bg-white/97 shadow-[0_20px_50px_rgba(7,43,21,0.34)] backdrop-blur-md"
+            className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-2xl overflow-hidden rounded-[22px] border-2 border-[#0E6431] bg-white/97 shadow-[0_20px_50px_rgba(7,43,21,0.34)] backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-2 bg-gradient-to-l from-[#0B5D28] via-[#137A37] to-[#239C45] px-3.5 py-2.5 text-white">
               <div className="flex items-center gap-2">
@@ -2365,9 +2557,9 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
           </div>
         )}
 
-        {/* Selected Specific 3D Product Quick-Buy HUD Card */}
+        {/* SELECTED SPECIFIC 3D PRODUCT QUICK-BUY HUD CARD */}
         {selectedProduct && !chatOpenInsideShop && (
-          <div className="absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-md items-center gap-3 rounded-2xl border-2 border-[#6BC644] bg-white/98 p-3 shadow-2xl backdrop-blur-md">
+          <div className="absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-md items-center gap-3 rounded-2xl border-2 border-[#0E6431] bg-white/98 p-3 shadow-2xl backdrop-blur-md">
             <img
               src={
                 selectedProduct.images?.find((i) => i.is_cover)?.image_url ||
@@ -2449,33 +2641,6 @@ export const StoreVirtualShopfront: React.FC<StoreVirtualShopfrontProps> = ({
             onClose={() => setChatOpenInsideShop(false)}
           />
         )}
-      </div>
-
-      {/* Bottom Live Service Counter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5F1E9] bg-white px-4 py-3 text-xs sm:px-5">
-        <span className="font-extrabold text-[#0D5229]">
-          🏪 {store.name} •{' '}
-          {displayProducts.length > 0
-            ? `${displayProducts.length} بضاعة حقيقية مرتبة على ${config.shelf_tiers} طوابق رفوف`
-            : `صالة عرض ${sizeSpec.labelAr} جاهزة — سعة ${totalShelfCapacity} منتجاً`}
-        </span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => openShopkeeperChat(null)}
-            icon={<MessageSquare className="h-3.5 w-3.5" />}
-          >
-            دردشة داخل المحل مع {ownerDisplayName}
-          </Button>
-          {store.phone && (
-            <a href={`tel:${store.phone}`}>
-              <Button variant="outline" size="sm" icon={<Phone className="h-3.5 w-3.5" />}>
-                اتصال
-              </Button>
-            </a>
-          )}
-        </div>
       </div>
     </section>
   );
